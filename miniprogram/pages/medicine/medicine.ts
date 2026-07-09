@@ -81,7 +81,7 @@ Page({
     // 打卡修改状态，同步更新全局药品缓存
     wx.setStorageSync("medicineList", newMedicineList);
 
-    // ========== 关键修复：打卡记录存入本地缓存 ==========
+    // ========== 打卡记录存入本地缓存 ==========
     const newRecordList = [record, ...this.data.recordList];
     wx.setStorageSync("takeRecordList", newRecordList);
     // ==================================================
