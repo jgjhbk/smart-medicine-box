@@ -1,0 +1,45 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/medicine/medicine",
+    "pages/dashboard/dashboard",
+    "pages/mine/mine",
+    "pages/user-info/user-info",
+    "pages/user-info/health-edit",
+    "pages/health-edit/health-edit",
+    "pages/medicine-manage/medicine-manage"
+  ],
+  "window": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTitleText": "智能药箱",
+    "navigationBarTextStyle": "black"
+  },
+  "tabBar": {
+    "backgroundColor": "#fff",
+    "selectedColor": "#07c160",
+    "color": "#666",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/medicine/medicine",
+        "text": "用药"
+      },
+      {
+        "pagePath": "pages/dashboard/dashboard",
+        "text": "看板"
+      },
+      {
+        "pagePath": "pages/mine/mine",
+        "text": "我的"
+      }
+    ]
+  },
+  "lazyCodeLoading": "requiredComponents",
+  "usingComponents": {
+    "fab-pill": "components/fab-pill/fab-pill"
+  }
+}

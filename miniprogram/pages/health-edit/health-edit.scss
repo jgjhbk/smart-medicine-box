@@ -1,0 +1,46 @@
+page {
+  background-color: #f7f8fa;
+  padding: 30rpx;
+}
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 40rpx;
+}
+.form-card {
+  background: #fff;
+  border-radius: 20rpx;
+  overflow: hidden;
+}
+.form-row {
+  padding: 40rpx 30rpx;
+  border-bottom: 1rpx solid #eee;
+}
+.form-row:last-child {
+  border-bottom: none;
+}
+.form-row.input-row {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+.title {
+  font-size: 38rpx;
+  font-weight: 500;
+  color: #333;
+}
+.num-input {
+  flex: 1;
+  font-size: 36rpx;
+}
+.unit-txt {
+  font-size: 34rpx;
+  color: #666;
+}
+.save-btn {
+  background: #07c160;
+  color: #fff;
+  border-radius: 16rpx;
+  font-size: 34rpx;
+  line-height: 88rpx;
+}

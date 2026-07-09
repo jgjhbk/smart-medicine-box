@@ -1,0 +1,197 @@
+/* ========== 原有滑动、页面样式保留不变 ========== */
+page {
+  background: #f7f8fa;
+  padding: 20rpx;
+}
+
+.title {
+  font-size: 36rpx;
+  font-weight: bold;
+  margin: 20rpx 0 30rpx;
+}
+
+.list-scroll {
+  height: calc(100vh - 240rpx);
+}
+
+/* 滑动容器 每条独立 */
+.med-area {
+  width: 100%;
+  height: 104rpx;
+  overflow: hidden;
+  margin-bottom: 20rpx;
+  border-radius: 16rpx;
+}
+
+/* 滑动主体：内容+按钮总宽度 100% + 200rpx操作区 */
+.med-wrap {
+  width: calc(100% + 200rpx);
+  height: 100%;
+  display: flex;
+  position: relative;
+}
+
+/* 左侧药品信息 占满屏幕宽度 */
+.med-info {
+  width: 100%;
+  height: 100%;
+  background: #fff;
+  padding: 0 24rpx;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  z-index: 2;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+  border-radius: 16rpx;
+}
+
+.med-name {
+  font-size: 32rpx;
+  color: #222;
+}
+
+.med-dose {
+  font-size: 26rpx;
+  color: #999;
+  margin-top: 8rpx;
+}
+
+/* 右侧双按钮区域 总宽200rpx，单个各100rpx */
+.btn-group {
+  width: 200rpx;
+  height: 100%;
+  display: flex;
+  flex-shrink: 0;
+  border-radius: 0 16rpx 16rpx 0;
+  overflow: hidden;
+}
+
+.edit-btn {
+  flex: 1;
+  background: #3677ff;
+  color: #fff;
+  font-size: 26rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100rpx;
+}
+
+.del-btn {
+  flex: 1;
+  background: #ff4d4f;
+  color: #fff;
+  font-size: 26rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100rpx;
+}
+
+.add-btn {
+  width: 100%;
+  background: #07c160;
+  color: #fff;
+  margin-top: 30rpx;
+  font-size: 32rpx;
+  border-radius: 16rpx;
+  height: 88rpx;
+  line-height: 88rpx;
+}
+
+.add-btn::after {
+  border: none;
+}
+
+/* ========== 修复后的弹窗样式 ========== */
+.popup-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+}
+
+.popup-box {
+  width: 86%;
+  max-height: 80vh;
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 40rpx 30rpx;
+  overflow-y: auto;
+}
+
+.pop-title {
+  font-size: 38rpx;
+  font-weight: bold;
+  text-align: center;
+  margin-bottom: 40rpx;
+  color: #000;
+}
+
+/* 输入框修复：文字垂直居中，消除倒置模糊 */
+.inp {
+  border: 2rpx solid #eee;
+  border-radius: 12rpx;
+  padding: 0 24rpx;
+  font-size: 28rpx;
+  margin-bottom: 24rpx;
+  width: 100%;
+  box-sizing: border-box;
+  height: 88rpx;
+  line-height: 88rpx;
+  color: #222;
+}
+
+/* 选择框统一高度居中 */
+.picker-txt {
+  border: 2rpx solid #eee;
+  border-radius: 12rpx;
+  padding: 0 24rpx;
+  font-size: 28rpx;
+  margin-bottom: 40rpx;
+  color: #333;
+  height: 88rpx;
+  line-height: 88rpx;
+  box-sizing: border-box;
+}
+
+.pop-btns {
+  display: flex;
+  gap: 24rpx;
+  margin-top: 20rpx;
+}
+
+.pop-btns button {
+  flex: 1;
+  border-radius: 12rpx;
+  height: 88rpx;
+  line-height: 88rpx;
+  font-size: 30rpx;
+  padding: 0;
+}
+
+.cancel-btn {
+  border: 2rpx solid #ddd;
+  background: #fff;
+  color: #333;
+}
+
+.save-btn {
+  background: #07c160;
+  color: #fff;
+  border: none;
+}
+
+/* 清除所有按钮默认边框伪元素 */
+.save-btn::after,
+.cancel-btn::after,
+.add-btn::after {
+  border: none;
+}

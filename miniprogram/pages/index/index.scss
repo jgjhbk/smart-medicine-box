@@ -1,0 +1,184 @@
+/* 全局重置 */
+page {
+  background-color: #f7f8fa;
+  padding: 20rpx;
+  margin: 0;
+  overflow-x: hidden; /* 禁止横向滚动 */
+  box-sizing: border-box;
+}
+
+/* ========== 顶部时间模块 ========== */
+.time-wrap {
+  background: linear-gradient(135deg, #42b983, #07c160);
+  border-radius: 24rpx;
+  padding: 40rpx 30rpx;
+  color: #fff;
+  margin-bottom: 30rpx;
+  box-shadow: 0 8rpx 24rpx rgba(7, 193, 96, 0.25);
+  width: 100%;
+  max-width: 100%; /* 限制最大宽度 */
+  box-sizing: border-box;
+  overflow: hidden; /* 隐藏溢出内容 */
+}
+
+.date-text {
+  font-size: 28rpx;
+  opacity: 0.85;
+  display: block;
+  word-break: break-all;
+}
+
+.big-time {
+  font-size: 80rpx; /* 从96rpx减小到80rpx，更安全 */
+  font-weight: bold;
+  margin: 10rpx 0;
+  letter-spacing: 2rpx; /* 减小字间距 */
+  display: block;
+  word-break: keep-all; /* 防止时间换行 */
+  /* 如果还是溢出，可以用下面这行 */
+  /* font-size: clamp(48rpx, 10vw, 80rpx); */
+}
+
+.tips-text {
+  font-size: 30rpx;
+  opacity: 0.9;
+  display: block;
+  word-break: break-all;
+}
+
+/* ========== 板块标题 ========== */
+.section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 20rpx 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 24rpx;
+}
+.title-left {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding-bottom: 12rpx;
+  border-bottom: 3rpx solid #36ff6876;
+}
+.green-dot {
+  display: none;
+}
+.main-title {
+  font-size: 38rpx;
+  font-weight: bold;
+  color: #000;
+}
+.more-txt {
+  font-size: 38rpx; // 和左侧标题字号统一
+  color: #999; // 仅用浅灰色区分层级，不抢视觉
+  flex-shrink: 0;
+}
+
+/* ========== 卡片容器 ========== */
+.card-container {
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* ========== 单个卡片 ========== */
+.medicine-card {
+  width: 100%;
+  max-width: 100%;
+  background: #fff;
+  border-radius: 20rpx;
+  padding: 28rpx 24rpx; /* 左右内边距减小，更安全 */
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.06);
+  box-sizing: border-box;
+  overflow: hidden; /* 隐藏溢出 */
+}
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20rpx;
+  width: 100%;
+  box-sizing: border-box;
+  gap: 16rpx; /* 间距 */
+}
+
+.drug-name {
+  font-size: 32rpx; /* 稍微减小 */
+  font-weight: 500;
+  color: #222;
+  flex: 1;
+  word-break: break-all; /* 长文本换行 */
+  min-width: 0; /* 允许flex收缩 */
+}
+
+.time-tag {
+  font-size: 22rpx;
+  padding: 4rpx 14rpx;
+  border-radius: 12rpx;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+// 早上：绿色系
+.time-tag.morning {
+  background-color: #e8f7ef;
+  color: #07c160;
+}
+// 中午：暖黄色
+.time-tag.noon {
+  background-color: #fff7e0;
+  color: #ff9500;
+}
+// 晚上：深蓝紫色
+.time-tag.night {
+  background-color: #f0f4ff;
+  color: #3677ff;
+}
+
+.card-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.dose-txt,
+.cycle-txt {
+  font-size: 26rpx;
+  color: #666;
+  word-break: break-all;
+}
+
+/* ========== 底部留白 ========== */
+.space-bottom {
+  height: 160rpx;
+  width: 100%;
+  clear: both;
+}
+
+/* ========== 响应式：小屏手机适配 ========== */
+@media screen and (max-width: 375px) {
+  .big-time {
+    font-size: 64rpx; /* iPhone SE 等小屏进一步缩小 */
+  }
+  
+  .time-wrap {
+    padding: 30rpx 20rpx;
+  }
+  
+  .medicine-card {
+    padding: 20rpx 16rpx;
+  }
+  
+  .drug-name {
+    font-size: 28rpx;
+  }
+}

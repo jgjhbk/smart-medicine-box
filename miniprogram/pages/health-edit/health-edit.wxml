@@ -1,0 +1,12 @@
+<view class="container">
+  <view class="form-card">
+    <view class="form-row">
+      <text class="title">{{label}}</text>
+    </view>
+    <view class="form-row input-row">
+      <input class="num-input" value="{{inputVal}}" bindinput="onInputChange" placeholder="请输入{{label}}数值" />
+      <text class="unit-txt">{{unit}}</text>
+    </view>
+  </view>
+  <button bindtap="saveHealthData" class="save-btn">保存修改</button>
+</view>

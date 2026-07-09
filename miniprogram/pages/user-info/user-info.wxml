@@ -1,0 +1,51 @@
+<view class="container">
+  <view class="form-card">
+    <!-- 头像 -->
+    <view class="form-row">
+      <text class="label">头像</text>
+      <button open-type="chooseAvatar" bindchooseavatar="onChangeAvatar" class="avatar-box">
+        <image wx:if="{{avatarUrl}}" src="{{avatarUrl}}" mode="aspectFill"></image>
+        <text wx:else>点击更换</text>
+      </button>
+    </view>
+
+    <!-- 昵称 -->
+    <view class="form-row">
+      <text class="label">昵称</text>
+      <input class="nick-input" value="{{nickName}}" bindinput="onNickInput" placeholder="请输入昵称" />
+    </view>
+
+    <!-- 性别单选 -->
+    <view class="form-row">
+      <text class="label">性别</text>
+      <radio-group bindchange="onGenderChange">
+        <label class="radio-item">
+          <radio value="男" checked="{{gender==='男'}}"/>男
+        </label>
+        <label class="radio-item">
+          <radio value="女" checked="{{gender==='女'}}"/>女
+        </label>
+        <label class="radio-item">
+          <radio value="保密" checked="{{gender==='保密'}}"/>保密
+        </label>
+      </radio-group>
+    </view>
+
+    <!-- 生日日期选择器 -->
+    <view class="form-row">
+      <text class="label">生日</text>
+      <picker mode="date" value="{{birthday}}" bindchange="onBirthdayChange">
+        <text class="picker-txt">{{birthday || "请选择生日"}}</text>
+      </picker>
+    </view>
+
+    <!-- 身体状况多行输入 -->
+    <view class="form-row textarea-row">
+      <text class="label">身体状况</text>
+      <textarea class="health-textarea" value="{{healthDesc}}" bindinput="onHealthInput" placeholder="如高血压、糖尿病、过敏史等" auto-height></textarea>
+    </view>
+  </view>
+
+  <!-- 保存按钮 -->
+  <button bindtap="saveUserInfo" class="save-btn">保存修改</button>
+</view>

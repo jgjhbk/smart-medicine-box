@@ -1,0 +1,40 @@
+<fab-pill/>
+<view class="wrap">
+  <!-- 用户头部卡片 -->
+  <view class="user-card">
+    <view wx:if="{{userAvatar}}" class="avatar-img">
+      <image src="{{userAvatar}}" mode="aspectFill"></image>
+    </view>
+    <button wx:else open-type="chooseAvatar" bindchooseavatar="onChooseAvatar" class="avatar-text">
+      我
+    </button>
+    <view class="name-text">{{userName}}</view>
+    <text wx:if="{{!isLogin}}" class="tip-text">点击头像登录</text>
+  </view>
+
+  <!-- 功能菜单 -->
+  <view class="menu-box">
+    <view class="menu-item" bindtap="goUserInfo">个人信息</view>
+    <!-- 新增药品管理入口 -->
+    <view class="menu-item" bindtap="goMedicineManage">药品管理</view>
+    <view class="menu-item">用药记录查询</view>
+    <view class="menu-item">消息提醒设置</view>
+    <view class="menu-item">关于本小程序</view>
+    <view wx:if="{{isLogin}}" class="menu-item logout-item" bindtap="logout">退出登录</view>
+  </view>
+
+  <!-- 用药告警记录区域 -->
+  <view class="alert-title">用药告警记录</view>
+  <view class="alert-box">
+    <view class="alert-item {{item.level}} {{item.read ? 'read-item' : ''}}"
+          wx:for="{{renderAlertList}}" wx:key="id" data-aid="{{item.id}}">
+      <view class="alert-text">{{item.text}}</view>
+      <view class="alert-op">
+        <button wx:if="{{!item.read}}" bindtap="markRead" data-aid="{{item.id}}" class="read-btn">标记已读</button>
+        <text wx:else class="read-txt">已读</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="space-bottom"></view>
+</view>

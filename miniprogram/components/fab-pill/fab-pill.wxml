@@ -1,0 +1,4 @@
+<!-- 全局悬浮药丸按钮，fixed固定层级最高 -->
+<view class="fab-btn" bindtap="goManage">
+  <text>💊</text>
+</view>
