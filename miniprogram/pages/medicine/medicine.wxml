@@ -1,8 +1,21 @@
-<fab-pill/>
+<!-- pages/medicine/medicine.wxml -->
 <view class="wrap">
   <view class="title">今日药品列表</view>
-  <view class="card-box">
-    <!-- 单循环渲染，未完成在上、已完成自动在底部 -->
+
+  <!-- 有监护、已选中，但暂无药品（显示添加药品按钮，和首页一致） -->
+  <view wx:if="{{hasGuardian && pageStatus === 'noMedicine'}}" class="empty-wrap">
+    <text class="empty-txt">暂无药品记录</text>
+    <button class="empty-btn" bindtap="goAddMedicine">添加药品</button>
+  </view>
+
+  <!-- 无监护人，引导添加监护 -->
+  <view wx:if="{{!hasGuardian}}" class="empty-wrap">
+    <text class="empty-txt">请先添加监护人，才能管理药品</text>
+    <button class="empty-btn" bindtap="goAddGuardian">去添加监护人</button>
+  </view>
+
+  <!-- 正常展示药品列表 -->
+  <view wx:if="{{hasGuardian && pageStatus === 'normal'}}" class="card-box">
     <view class="med-card {{item.finished ? 'finished-card' : ''}}" wx:for="{{renderList}}" wx:key="id">
       <view class="med-top">
         <text class="med-name">{{item.name}}</text>
@@ -10,16 +23,16 @@
       </view>
       <view class="med-bottom">
         <text>剂量：{{item.dose}} | {{item.cycle}}</text>
-        <!-- 绑定药品唯一id，按钮永久靠右 -->
         <button wx:if="{{!item.finished}}" bindtap="takeMedicine" data-id="{{item.id}}" class="take-btn">立即打卡</button>
         <text wx:else class="done-text">已完成服用</text>
       </view>
     </view>
   </view>
 
-  <view class="record-title">今日打卡记录</view>
-  <scroll-view scroll-y class="record-scroll">
-    <view wx:for="{{recordList}}" wx:key="*this" class="record-item">
+  <!-- 今日打卡记录 -->
+  <view wx:if="{{recordList.length > 0 && pageStatus === 'normal'}}" class="record-title">今日打卡记录</view>
+  <scroll-view wx:if="{{recordList.length > 0 && pageStatus === 'normal'}}" scroll-y class="record-scroll">
+    <view wx:for="{{recordList}}" wx:key="index" class="record-item">
       {{item.time}} - {{item.name}} 完成服用
     </view>
   </scroll-view>

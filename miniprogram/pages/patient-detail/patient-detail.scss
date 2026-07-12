@@ -1,0 +1,104 @@
+page {
+  background-color: #f7f8fa;
+  padding: 32rpx;
+  margin: 0;
+  /* 删除原有全局居中，改成顶部流式排版 */
+  display: block;
+}
+.patient-name {
+  font-size: 46rpx;
+  font-weight: bold;
+  margin-bottom: 48rpx;
+  padding-bottom: 16rpx;
+  border-bottom: 3rpx solid #409eff;
+  text-align: center;
+}
+.section-title {
+  text-align: center;
+  font-size: 34rpx;
+  color:#409eff;
+  margin: 48rpx 0 32rpx;
+  position: relative;
+}
+/* 还原参考样式：标题左右灰色分割横线 */
+.section-title::before,.section-title::after{
+  content:"";
+  width: 22%;
+  height:1rpx;
+  background:#dcdcdc;
+  top: 50%;
+  position:absolute;
+}
+.section-title::before{left:0}
+.section-title::after{right:0}
+/* 2行3列体征网格美化：增加卡片阴影、内边距 */
+.health-grid{
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24rpx;
+}
+.grid-cell{
+  background:#ffffff;
+  border-radius:16rpx;
+  padding:36rpx 12rpx;
+  text-align:center;
+  box-shadow: 0 2rpx 10rpx rgba(0,0,0,0.05);
+}
+.cell-icon{
+  font-size:52rpx;
+  margin-bottom:12rpx;
+}
+.cell-name{
+  font-size:28rpx;
+  color:#333;
+  margin-bottom:8rpx;
+}
+.cell-val{
+  font-size:30rpx;
+  color:#555;
+}
+.med-head{
+  font-size:32rpx;
+  font-weight:bold;
+  margin: 12rpx 8rpx 20rpx;
+  padding-left: 12rpx;
+  border-left: 6rpx solid #409eff;
+}
+.med-row{
+  background:#fff;
+  display:flex;
+  justify-content:space-between;
+  padding:28rpx 24rpx;
+  border-bottom:1rpx solid #eee;
+}
+.med-name,.med-dose{
+  font-size:30rpx;
+  color:#333;
+}
+.empty-tip{
+  text-align:center;
+  padding:60rpx 0;
+  color:#999;
+  font-size:28rpx;
+}
+/* 按钮修正：禁止文字自动换行、统一圆角、优化间距 */
+.btn-row{
+  display:flex;
+  gap:24rpx;
+  margin-top: 64rpx;
+}
+.operate-btn{
+  flex: 1;
+  border-radius: 28rpx;
+  font-size: 32rpx;
+  border:none;
+  white-space: nowrap;
+}
+.back{background:#eeeeee;color:#333;}
+.edit{background:#ffddb3;color:#333;}
+.empty-page{
+  text-align:center;
+  padding:120rpx 0;
+  color:#999;
+  font-size:30rpx;
+}

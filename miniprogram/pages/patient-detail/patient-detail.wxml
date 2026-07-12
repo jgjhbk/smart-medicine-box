@@ -1,0 +1,36 @@
+<view class="container" wx:if="{{patientInfo}}">
+  <!-- 患者名称标题 -->
+  <view class="patient-name">{{patientInfo.name}}</view>
+
+  <!-- 体征区块 -->
+  <view class="section-title">最近一次测量数据</view>
+  <view class="health-grid">
+    <block wx:for="{{healthGrid}}" wx:key="key">
+      <view class="grid-cell">
+        <view class="cell-icon">{{item.icon}}</view>
+        <view class="cell-name">{{item.label}}</view>
+        <view class="cell-val">{{item.value}}{{item.unit}}</view>
+      </view>
+    </block>
+  </view>
+
+  <!-- 用药计划区块 -->
+  <view class="section-title">用药计划</view>
+  <view class="med-head">服用药物</view>
+  <view class="med-list">
+    <block wx:for="{{medicinePlan}}" wx:key="id">
+      <view class="med-row">
+        <view class="med-name">{{item.name}}</view>
+        <view class="med-dose">{{item.dose}}</view>
+      </view>
+    </block>
+    <view wx:if="{{medicinePlan.length === 0}}" class="empty-tip">暂未添加该患者的用药</view>
+  </view>
+
+  <!-- 通用操作按钮 -->
+  <view class="btn-row">
+    <button bindtap="goBack" class="operate-btn back">返回</button>
+    <button bindtap="goEdit" class="operate-btn edit">编辑患者资料</button>
+  </view>
+</view>
+<view wx:else class="empty-page">找不到该监护对象数据</view>

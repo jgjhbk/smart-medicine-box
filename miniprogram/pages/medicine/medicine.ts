@@ -1,10 +1,12 @@
 type RecordItem = {
+  guardId: number;
   name: string;
   time: string;
 };
 
 type MedicineItem = {
   id: number;
+  guardId: number;
   name: string;
   takeTime: string;
   dose: string;
@@ -15,48 +17,96 @@ type MedicineItem = {
 
 Page({
   data: {
+    time: "",
+    date: "",
+    timer: null as any,
     medicineList: [] as MedicineItem[],
     recordList: [] as RecordItem[],
-    renderList: [] as MedicineItem[]
+    renderList: [] as MedicineItem[],
+    hasGuardian: false,
+    pageStatus: 'loading' as 'loading' | 'noLogin' | 'noGuardian' | 'noMedicine' | 'normal'
   },
 
   onLoad() {
-    this.loadMedicineData();
-    // 新增：页面加载读取打卡记录缓存
-    this.loadRecordData();
+    this.updateTime();
+    const timer = setInterval(() => {
+      this.updateTime();
+    }, 1000);
+    this.setData({ timer });
+    this.loadData();
   },
 
-  // 切回页面刷新药品列表 + 打卡记录
   onShow() {
-    this.loadMedicineData();
-    this.loadRecordData();
+    this.updateTime();
+    this.loadData();
   },
 
-  // 读取缓存药品
-  loadMedicineData() {
-    let list = wx.getStorageSync("medicineList") || [];
-    if (!list || list.length === 0) {
-      list = [
-        { id: 6, name: "奥美拉唑胃药", takeTime: "07:30", dose: "1粒", cycle: "每日早饭前半小时", period: "morning", finished: false },
-        { id: 1, name: "硝苯地平降压片", takeTime: "08:00", dose: "1片", cycle: "每日早饭后", period: "morning", finished: false },
-        { id: 4, name: "二甲双胍缓释片", takeTime: "08:00", dose: "1片", cycle: "每日早餐后", period: "morning", finished: false },
-        { id: 8, name: "硫酸氨基葡萄糖胶囊", takeTime: "12:00", dose: "2粒", cycle: "每日午饭后", period: "noon", finished: false },
-        { id: 2, name: "复合维生素B", takeTime: "12:30", dose: "1粒", cycle: "每日午餐后", period: "noon", finished: false },
-        { id: 7, name: "甲钴胺营养神经片", takeTime: "18:00", dose: "1片", cycle: "每日晚餐后", period: "night", finished: false },
-        { id: 3, name: "碳酸钙D3钙片", takeTime: "20:00", dose: "2片", cycle: "每日睡前", period: "night", finished: false },
-        { id: 5, name: "阿托伐他汀降脂药", takeTime: "21:00", dose: "1粒", cycle: "每晚睡前服用", period: "night", finished: false }
-      ];
-      wx.setStorageSync("medicineList", list);
+  onUnload() {
+    if (this.data.timer) {
+      clearInterval(this.data.timer);
     }
-    this.setData({ medicineList: list }, () => {
+  },
+
+  updateTime() {
+    const now = new Date();
+    const weekArr = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+    const week = now.getDay();
+    const year = now.getFullYear();
+    const month = now.getMonth() + 1;
+    const day = now.getDate();
+    const dateStr = `${year}年${month}月${day} ${weekArr[week]}`;
+
+    const h = String(now.getHours()).padStart(2, "0");
+    const m = String(now.getMinutes()).padStart(2, "0");
+    const timeStr = `${h}:${m}`;
+
+    this.setData({ date: dateStr, time: timeStr });
+  },
+
+  loadData() {
+    const app = getApp();
+    app.refreshLoginState();
+    const loginState = app.globalData.isLogin;
+
+    const isValid = app.checkGuardianExist();
+    if (!isValid) {
+      if (!loginState) {
+        this.setData({
+          pageStatus: 'noLogin',
+          medicineList: [],
+          renderList: [],
+          recordList: [],
+          hasGuardian: false
+        });
+      } else {
+        this.setData({
+          pageStatus: 'noGuardian',
+          medicineList: [],
+          renderList: [],
+          recordList: [],
+          hasGuardian: false
+        });
+      }
+      return;
+    }
+
+    const guardList = app.getGuardianList();
+    const hasGuardian = guardList.length > 0;
+    this.setData({ hasGuardian });
+
+    // 统一用全局方法获取药品，和首页保持一致
+    const filterMedicines = app.getCurrentMedicineList();
+    const records = app.globalData.userStorage.takeRecordList || [];
+    const today = new Date().toLocaleDateString();
+    const todayRecords = records.filter(item => item.time && item.time.includes(today));
+
+    this.setData({
+      medicineList: filterMedicines,
+      recordList: todayRecords,
+      pageStatus: filterMedicines.length > 0 ? 'normal' : 'noMedicine'
+    }, () => {
       this.sortList();
     });
-  },
-
-  // 新增：读取本地打卡记录缓存
-  loadRecordData() {
-    const recordArr = wx.getStorageSync("takeRecordList") || [];
-    this.setData({ recordList: recordArr });
   },
 
   sortList() {
@@ -66,40 +116,55 @@ Page({
   },
 
   takeMedicine(e: any) {
-    const targetId = Number(e.currentTarget.dataset.id);
-    const list = this.data.medicineList;
-    const targetItem = list.find(item => item.id === targetId);
-    if (!targetItem || targetItem.finished) return;
+    const app = getApp();
+    if (!app.checkGuardianExist()) return;
 
-    targetItem.finished = true;
-    const record: RecordItem = {
+    const targetId = Number(e.currentTarget.dataset.id);
+    const storage = app.globalData.userStorage;
+    const targetItem = storage.medicineList.find(item => item.id === targetId);
+
+    if (!targetItem || targetItem.finished) {
+      wx.showToast({ title: '已打卡', icon: 'none' });
+      return;
+    }
+
+    storage.medicineList = storage.medicineList.map(item => {
+      if (item.id === targetId) return { ...item, finished: true };
+      return item;
+    });
+
+    const record = {
+      guardId: targetItem.guardId,
       name: targetItem.name,
       time: new Date().toLocaleString()
     };
+    storage.takeRecordList.unshift(record);
+    storage.takeCount.total += 1;
+    storage.takeCount.finish += 1;
 
-    const newMedicineList = [...list];
-    // 打卡修改状态，同步更新全局药品缓存
-    wx.setStorageSync("medicineList", newMedicineList);
+    app.globalData.userStorage = storage;
+    app.saveUserData();
+    this.loadData();
+    wx.showToast({ title: '打卡成功 ✅', icon: 'success' });
+  },
 
-    // ========== 打卡记录存入本地缓存 ==========
-    const newRecordList = [record, ...this.data.recordList];
-    wx.setStorageSync("takeRecordList", newRecordList);
-    // ==================================================
+  goMine() {
+    wx.switchTab({ url: "/pages/mine/mine" });
+  },
 
-    const renderArr = [...newMedicineList].sort((a, b) => Number(a.finished) - Number(b.finished));
+  goAddMedicine() {
+    const app = getApp();
+    if (!app.checkGuardianExist()) return;
 
-    let countData = wx.getStorageSync("takeCount");
-    if (!countData) {
-      countData = { total: 28, finish: 24 };
+    const gid = app.getCurrentGuardId();
+    if (!gid) {
+      wx.showToast({ title: '请先选择监护对象', icon: 'none' });
+      return;
     }
-    countData.total += 1;
-    countData.finish += 1;
-    wx.setStorageSync("takeCount", countData);
+    wx.navigateTo({ url: "/pages/medicine-manage/medicine-manage" });
+  },
 
-    this.setData({
-      medicineList: newMedicineList,
-      recordList: newRecordList,
-      renderList: renderArr
-    });
+  goAddGuardian() {
+    wx.navigateTo({ url: "/pages/guard-manage/guard-manage" });
   }
 })

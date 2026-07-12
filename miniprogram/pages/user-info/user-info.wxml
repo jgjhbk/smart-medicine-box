@@ -5,28 +5,37 @@
       <text class="label">头像</text>
       <button open-type="chooseAvatar" bindchooseavatar="onChangeAvatar" class="avatar-box">
         <image wx:if="{{avatarUrl}}" src="{{avatarUrl}}" mode="aspectFill"></image>
-        <text wx:else>点击更换</text>
+        <text wx:else class="avatar-placeholder">点击选择头像</text>
       </button>
     </view>
 
     <!-- 昵称 -->
     <view class="form-row">
-      <text class="label">昵称</text>
-      <input class="nick-input" value="{{nickName}}" bindinput="onNickInput" placeholder="请输入昵称" />
+      <text class="label required">昵称</text>
+      <input 
+        class="nick-input" 
+        value="{{nickName}}" 
+        bindinput="onNickInput" 
+        placeholder="请输入昵称（必填）"
+        maxlength="20"
+      />
     </view>
 
     <!-- 性别单选 -->
     <view class="form-row">
       <text class="label">性别</text>
-      <radio-group bindchange="onGenderChange">
+      <radio-group bindchange="onGenderChange" class="radio-group">
         <label class="radio-item">
-          <radio value="男" checked="{{gender==='男'}}"/>男
+          <radio value="男" checked="{{gender==='男'}}" color="#07c160"/>
+          <text>男</text>
         </label>
         <label class="radio-item">
-          <radio value="女" checked="{{gender==='女'}}"/>女
+          <radio value="女" checked="{{gender==='女'}}" color="#07c160"/>
+          <text>女</text>
         </label>
         <label class="radio-item">
-          <radio value="保密" checked="{{gender==='保密'}}"/>保密
+          <radio value="保密" checked="{{gender==='保密'}}" color="#07c160"/>
+          <text>保密</text>
         </label>
       </radio-group>
     </view>
@@ -34,18 +43,34 @@
     <!-- 生日日期选择器 -->
     <view class="form-row">
       <text class="label">生日</text>
-      <picker mode="date" value="{{birthday}}" bindchange="onBirthdayChange">
-        <text class="picker-txt">{{birthday || "请选择生日"}}</text>
+      <picker mode="date" value="{{birthday}}" bindchange="onBirthdayChange" start="1900-01-01" end="2099-12-31">
+        <view class="picker-box">
+          <text class="picker-txt {{birthday ? '' : 'placeholder'}}">
+            {{birthday || "请选择生日"}}
+          </text>
+          <text class="picker-arrow">›</text>
+        </view>
       </picker>
     </view>
 
     <!-- 身体状况多行输入 -->
     <view class="form-row textarea-row">
       <text class="label">身体状况</text>
-      <textarea class="health-textarea" value="{{healthDesc}}" bindinput="onHealthInput" placeholder="如高血压、糖尿病、过敏史等" auto-height></textarea>
+      <textarea 
+        class="health-textarea" 
+        value="{{healthDesc}}" 
+        bindinput="onHealthInput" 
+        placeholder="如高血压、糖尿病、过敏史等（选填）" 
+        auto-height
+        maxlength="200"
+      />
+      <text class="char-count">{{healthDesc.length}}/200</text>
     </view>
   </view>
 
-  <!-- 保存按钮 -->
-  <button bindtap="saveUserInfo" class="save-btn">保存修改</button>
+  <!-- 按钮组 -->
+  <view class="btn-group">
+    <button bindtap="cancelEdit" class="btn-cancel">取消</button>
+    <button bindtap="saveUserInfo" class="btn-save">保存</button>
+  </view>
 </view>

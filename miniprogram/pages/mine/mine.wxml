@@ -1,7 +1,19 @@
 <fab-pill/>
 <view class="wrap">
-  <!-- 用户头部卡片 -->
-  <view class="user-card">
+  <!-- 未登录：账号注册登录表单 -->
+  <view wx:if="{{!isLogin}}" class="login-box">
+    <view class="login-title">账号登录 / 注册</view>
+    <input class="input-item" placeholder="自定义账号ID" bindinput="uidInput" value="{{inputUid}}"/>
+    <input class="input-item" password placeholder="登录密码" bindinput="pwdInput" value="{{inputPwd}}"/>
+    <view class="btn-row">
+      <button bindtap="register" class="reg-btn">注册账号</button>
+      <button bindtap="doLogin" class="login-btn">登录</button>
+    </view>
+    <text class="tip">登录相同ID即可恢复全部监护、药品数据</text>
+  </view>
+
+  <!-- 已登录用户头部 -->
+  <view wx:else class="user-card">
     <view wx:if="{{userAvatar}}" class="avatar-img">
       <image src="{{userAvatar}}" mode="aspectFill"></image>
     </view>
@@ -9,23 +21,23 @@
       我
     </button>
     <view class="name-text">{{userName}}</view>
-    <text wx:if="{{!isLogin}}" class="tip-text">点击头像登录</text>
+    <text class="tip-text">点击头像修改个人信息</text>
   </view>
 
   <!-- 功能菜单 -->
-  <view class="menu-box">
+  <view wx:if="{{isLogin}}" class="menu-box">
     <view class="menu-item" bindtap="goUserInfo">个人信息</view>
-    <!-- 新增药品管理入口 -->
+    <view class="menu-item" bindtap="goGuardManage">监护对象管理</view>
     <view class="menu-item" bindtap="goMedicineManage">药品管理</view>
     <view class="menu-item">用药记录查询</view>
     <view class="menu-item">消息提醒设置</view>
     <view class="menu-item">关于本小程序</view>
-    <view wx:if="{{isLogin}}" class="menu-item logout-item" bindtap="logout">退出登录</view>
+    <view class="menu-item logout-item" bindtap="logout">退出登录</view>
   </view>
 
-  <!-- 用药告警记录区域 -->
-  <view class="alert-title">用药告警记录</view>
-  <view class="alert-box">
+  <!-- 告警记录 -->
+  <view wx:if="{{isLogin}}" class="alert-title">用药告警记录</view>
+  <view wx:if="{{isLogin}}" class="alert-box">
     <view class="alert-item {{item.level}} {{item.read ? 'read-item' : ''}}"
           wx:for="{{renderAlertList}}" wx:key="id" data-aid="{{item.id}}">
       <view class="alert-text">{{item.text}}</view>

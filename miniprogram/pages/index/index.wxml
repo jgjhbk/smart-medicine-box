@@ -1,4 +1,3 @@
-<fab-pill/>
 <!-- 顶部时间卡片 渐变背景 -->
 <view class="time-wrap">
   <view class="date-text">{{date}}</view>
@@ -7,7 +6,7 @@
 </view>
 
 <!-- 用药计划标题栏 -->
-<view class="section-title">
+<view wx:if="{{hasGuardian}}" class="section-title">
   <view class="title-left">
     <view class="green-dot"></view>
     <text class="main-title">下一餐待服用药品</text>
@@ -15,12 +14,23 @@
   <text class="more-txt">共{{medicines.length}}项</text>
 </view>
 
-<!-- 竖向卡片容器 -->
-<view class="card-container">
+<!-- 场景2：有监护人，但暂无药品 -->
+<view wx:if="{{hasGuardian && pageStatus === 'noMedicine'}}" class="empty-wrap">
+  <text class="empty-txt">暂无药品记录</text>
+  <button class="empty-btn" bindtap="goAddMedicine">添加药品</button>
+</view>
+
+<!-- 场景3：无监护人强制引导 -->
+<view wx:if="{{!hasGuardian}}" class="empty-wrap">
+  <text class="empty-txt">请先添加监护人，才能管理药品</text>
+  <button class="empty-btn" bindtap="goAddGuardian">去添加监护人</button>
+</view>
+
+<!-- 药品列表卡片 -->
+<view wx:if="{{hasGuardian && pageStatus === 'normal'}}" class="card-container">
   <view class="medicine-card" wx:for="{{medicines}}" wx:key="id">
     <view class="card-top">
       <text class="drug-name">{{item.name}}</text>
-      <!-- 根据period动态添加类名 -->
       <view class="time-tag {{item.period}}">{{item.takeTime}}</view>
     </view>
     <view class="card-bottom">

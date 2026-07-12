@@ -118,3 +118,54 @@ page {
 .space-bottom {
   height: 160rpx;
 }
+
+/* 登录注册新增样式 */
+.login-box {
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 60rpx 30rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 30rpx;
+  margin-bottom: 30rpx;
+}
+.login-title {
+  font-size: 42rpx;
+  text-align: center;
+  color: #333;
+  font-weight: 500;
+}
+.input-item {
+  border: 1rpx solid #e5e7eb;
+  border-radius: 16rpx;
+  padding: 28rpx 24rpx;
+  font-size: 32rpx;
+}
+.btn-row {
+  display: flex;
+  gap: 24rpx;
+}
+.reg-btn, .login-btn {
+  flex: 1;
+  height: 88rpx;
+  line-height: 88rpx;
+  border-radius: 16rpx;
+  font-size: 32rpx;
+  margin: 0;
+}
+.reg-btn {
+  background: #f0f1f3;
+  color: #333;
+  border: none;
+}
+.login-btn {
+  background: #07c160;
+  color: #fff;
+  border: none;
+}
+.tip {
+  font-size: 26rpx;
+  color: #888;
+  text-align: center;
+  line-height: 1.6;
+}

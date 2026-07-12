@@ -1,0 +1,48 @@
+<view class="page-wrap">
+  <!-- 页面标题板块（统一规范格式：黑色加粗+黄色下划线） -->
+  <view class="section-title">
+    <view class="title-left">
+      <view class="green-dot"></view>
+      <view class="main-title">监护对象</view>
+    </view>
+  </view>
+
+  <!-- 监护对象列表 -->
+  <scroll-view scroll-y class="list-scroll">
+    <block wx:for="{{guardList}}" wx:key="id">
+      <view class="patient-card {{item.isActive ? 'active-card' : ''}}" bindtap="selectGuard" data-id="{{item.id}}">
+        <!-- 头像占位 -->
+        <view class="avatar-box">
+          <image src="/images/default-user.png" class="default-avatar-img" mode="aspectFit"></image>
+        </view>
+        <view class="info-content">
+          <view class="name">{{item.name}}</view>
+          <view class="row-txt">📞 {{item.phone}}</view>
+          <view class="row-txt">🏥 {{item.chronicDisease}}</view>
+        </view>
+        <!-- catchtap 无赋值，单纯阻止冒泡 -->
+        <view class="op-group">
+          <view bindtap="goDetail" data-id="{{item.id}}" class="op-btn" catchtap>👤</view>
+          <view bindtap="delConfirm" data-id="{{item.id}}" class="op-btn del" catchtap>🗑️</view>
+          <view bindtap="goEdit" data-id="{{item.id}}" class="op-btn" catchtap>⚙️</view>
+        </view>
+      </view>
+    </block>
+    <view wx:if="{{guardList.length === 0}}" class="empty-tip">暂无监护对象，点击底部按钮添加</view>
+  </scroll-view>
+
+  <!-- 底部新增按钮 -->
+  <button bindtap="goAdd" class="add-bottom-btn">添加监护患者</button>
+
+  <!-- 删除确认弹窗 -->
+  <view wx:if="{{showDelModal}}" class="modal-mask" bindtap="closeModal">
+    <view class="modal-box" catchtap>
+      <view class="modal-title">提示</view>
+      <view class="modal-desc">您确定要删除该监护对象吗？</view>
+      <view class="modal-btn-row">
+        <view bindtap="closeModal" class="modal-btn cancel">取消</view>
+        <view bindtap="doDelete" class="modal-btn confirm">确定</view>
+      </view>
+    </view>
+  </view>
+</view>
