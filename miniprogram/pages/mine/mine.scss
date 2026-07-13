@@ -88,9 +88,11 @@ page {
   background-color: #f0f1f3;
   opacity: 0.6;
 }
+/* 昨日漏服/药品过期 红色左侧边框 */
 .alert-item.danger {
   border-left-color: #f53f3f;
 }
+/* 今日漏服/药量不足 橙色左侧边框 */
 .alert-item.warn {
   border-left-color: #ff9500;
 }

@@ -1,0 +1,27 @@
+/* 日历悬浮按钮（绿色，放在蓝色按钮下方） */
+.calendar-fab {
+  position: fixed;
+  right: 40rpx;
+  /* 180 - 130 = 50rpx，在蓝色按钮下方，间隔130rpx */
+  bottom: calc(50rpx + env(safe-area-inset-bottom));
+  width: 110rpx;
+  height: 110rpx;
+  border-radius: 50%;
+  background-color: #07c160;
+  box-shadow: 0 6rpx 20rpx rgba(7, 193, 96, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48rpx;
+  z-index: 9999;
+}
+
+/* 小屏同步适配 */
+@media screen and (max-width: 375px) {
+  .calendar-fab {
+    width: 96rpx;
+    height: 96rpx;
+    font-size: 40rpx;
+    right: 30rpx;
+  }
+}

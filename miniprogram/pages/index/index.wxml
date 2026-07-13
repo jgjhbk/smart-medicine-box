@@ -1,3 +1,5 @@
+<fab-pill/>
+<calendar-fab/>
 <!-- 顶部时间卡片 渐变背景 -->
 <view class="time-wrap">
   <view class="date-text">{{date}}</view>

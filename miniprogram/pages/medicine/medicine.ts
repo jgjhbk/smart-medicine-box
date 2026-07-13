@@ -94,15 +94,21 @@ Page({
     const hasGuardian = guardList.length > 0;
     this.setData({ hasGuardian });
 
-    // 统一用全局方法获取药品，和首页保持一致
     const filterMedicines = app.getCurrentMedicineList();
+    // 简易当日展示记录
     const records = app.globalData.userStorage.takeRecordList || [];
-    const today = new Date().toLocaleDateString();
-    const todayRecords = records.filter(item => item.time && item.time.includes(today));
+    const today = new Date();
+    const todayDateStr = `${today.getFullYear()}/${today.getMonth() + 1}/${today.getDate()}`;
+    const todayRecords = records.filter(item => item.date === todayDateStr);
+    const simpleRecord: RecordItem[] = todayRecords.map(r => ({
+      guardId: r.guardId,
+      name: r.name,
+      time: r.finishTime || ""
+    }));
 
     this.setData({
       medicineList: filterMedicines,
-      recordList: todayRecords,
+      recordList: simpleRecord,
       pageStatus: filterMedicines.length > 0 ? 'normal' : 'noMedicine'
     }, () => {
       this.sortList();
@@ -128,17 +134,35 @@ Page({
       return;
     }
 
+    // 1. 标记今日临时打卡状态
     storage.medicineList = storage.medicineList.map(item => {
       if (item.id === targetId) return { ...item, finished: true };
       return item;
     });
 
-    const record = {
-      guardId: targetItem.guardId,
-      name: targetItem.name,
-      time: new Date().toLocaleString()
-    };
-    storage.takeRecordList.unshift(record);
+    // 2. 写入完整历史记录（用于日历统计）
+    const now = new Date();
+    const todayDate = `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()}`;
+    const fullTime = now.toLocaleString();
+    const existTodayRecord = storage.takeRecordList.find(
+      r => r.date === todayDate && r.medId === targetItem.id
+    );
+    if (!existTodayRecord) {
+      const newHistoryItem = {
+        recordId: Date.now(),
+        guardId: targetItem.guardId,
+        medId: targetItem.id,
+        date: todayDate,
+        planTime: targetItem.takeTime,
+        finishTime: fullTime,
+        status: "done" as const,
+        name: targetItem.name,
+        dose: targetItem.dose
+      };
+      storage.takeRecordList.unshift(newHistoryItem);
+    }
+
+    // 原有计数统计
     storage.takeCount.total += 1;
     storage.takeCount.finish += 1;
 

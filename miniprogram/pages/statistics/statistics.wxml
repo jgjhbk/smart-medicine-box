@@ -1,0 +1,49 @@
+<view class="page-wrap">
+  <!-- 年月切换 -->
+  <view class="month-bar">
+    <text bindtap="prevMonth" class="month-btn">‹</text>
+    <text class="month-title">{{currentYear}}年{{currentMonth}}月</text>
+    <text bindtap="nextMonth" class="month-btn">›</text>
+  </view>
+
+  <!-- 星期表头 -->
+  <view class="week-row">
+    <text class="week-item">日</text>
+    <text class="week-item">一</text>
+    <text class="week-item">二</text>
+    <text class="week-item">三</text>
+    <text class="week-item">四</text>
+    <text class="week-item">五</text>
+    <text class="week-item">六</text>
+  </view>
+
+  <!-- 日历格子 -->
+  <view class="calendar-grid">
+    <view wx:for="{{calendarList}}" wx:key="date" 
+          class="day-item {{item.select ? 'active-day' : ''}}"
+          bindtap="selectDay" data-date="{{item.date}}">
+      <text class="day-num">{{item.day}}</text>
+      <!-- 状态圆点：绿色=全部完成 黄色=存在漏服 -->
+      <view wx:if="{{item.dotType !== ''}}" class="dot {{item.dotType}}"></view>
+    </view>
+  </view>
+
+  <!-- 选中日期服药时间轴 -->
+  <view wx:if="{{selectDate}}" class="timeline-wrap">
+    <view class="timeline-title">{{selectDate}} 服药进度</view>
+    <block wx:if="{{dayRecordList.length === 0}}">
+      <view class="empty-tip">当日无服药计划</view>
+    </block>
+    <view wx:else class="timeline-list">
+      <view wx:for="{{dayRecordList}}" wx:key="recordId" class="timeline-item">
+        <view class="circle {{item.status}}"></view>
+        <view class="timeline-content">
+          <text class="plan-time">{{item.planTime}} · {{item.name}}</text>
+          <text class="dose-txt">{{item.dose}}</text>
+          <text wx:if="{{item.status === 'done'}}" class="finish-txt">实际打卡：{{item.finishTime}}</text>
+          <text wx:if="{{item.status === 'miss'}}" class="miss-txt">当日漏服，未按时服用</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

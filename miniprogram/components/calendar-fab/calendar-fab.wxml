@@ -1,0 +1,3 @@
+<view class="calendar-fab" bindtap="onJumpCalendar">
+  <text>📅</text>
+</view>

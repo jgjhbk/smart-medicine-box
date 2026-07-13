@@ -70,7 +70,6 @@ Page({
     if (!inputUid || !inputPwd) {
       return wx.showToast({ title: "ID和密码不能为空", icon: "none" });
     }
-    // 长度限制
     if (inputUid.length < 4 || inputUid.length > 16) {
       return wx.showToast({ title: "账号ID需4~16位", icon: "none" });
     }
@@ -91,7 +90,6 @@ Page({
     if (!inputUid || !inputPwd) {
       return wx.showToast({ title: "请填写ID和密码", icon: "none" });
     }
-    // 长度校验
     if (inputUid.length < 4 || inputUid.length > 16) {
       return wx.showToast({ title: "账号ID需4~16位", icon: "none" });
     }
@@ -104,11 +102,10 @@ Page({
       return wx.showToast({ title: "ID或密码错误", icon: "none" });
     }
     const app = getApp();
-    app.setUserInfo({ openid: inputUid, nickName: "用户" });
+    app.setUserInfo({ openid: inputUid });
     this.checkLoginStatus();
     this.loadStatistics();
     wx.showToast({ title: "登录成功" });
-    // 登录完成跳转个人信息页完善资料
     setTimeout(() => {
       wx.navigateTo({ url: "/pages/user-info/user-info" });
     }, 800);
@@ -177,7 +174,7 @@ Page({
     if (!this.data.isLogin) return wx.showToast({ title: "您尚未登录", icon: "none" });
     wx.showModal({
       title: "提示",
-      content: "确定退出登录吗？退出不会删除您的监护与药品数据",
+      content: "确定退出登录吗？退出不会删除您的个人资料、监护与药品数据",
       success: (res) => {
         if (res.confirm) this.doLogout();
       }
@@ -186,10 +183,11 @@ Page({
 
   doLogout() {
     const app = getApp();
-    wx.removeStorageSync("userInfo");
     wx.removeStorageSync("tempAvatar");
-    app.globalData.userInfo = { avatarUrl: "", nickName: "", openid: "" };
+    wx.removeStorageSync("isLoginedFlag");
+    app.globalData.isLoginedFlag = false;
     app.globalData.isLogin = false;
+    app.globalData.userInfo = { avatarUrl: "", nickName: "", openid: "" };
     this.setData({
       userAvatar: "",
       userName: "",
@@ -205,7 +203,14 @@ Page({
 
   sortAlert() {
     const arr = [...this.data.alertList];
-    arr.sort((a, b) => Number(a.read) - Number(b.read));
+    arr.sort((a, b) => {
+      // 未读全部置顶
+      if (a.read !== b.read) return Number(a.read) - Number(b.read);
+      // 同状态下红色danger排在橙色warn前面
+      if (a.level === "danger" && b.level === "warn") return -1;
+      if (a.level === "warn" && b.level === "danger") return 1;
+      return 0;
+    });
     this.setData({ renderAlertList: arr });
   },
 
@@ -219,6 +224,10 @@ Page({
     this.setData({ alertList: list }, () => {
       this.sortAlert();
       wx.showToast({ title: "已标记为已读" });
+      // 动态漏服预警跳转打卡页面
+      if (aid > 1000000000000) {
+        wx.navigateTo({ url: "/pages/task-check/task-check" });
+      }
     });
   },
 

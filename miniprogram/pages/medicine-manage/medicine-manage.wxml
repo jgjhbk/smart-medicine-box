@@ -1,8 +1,17 @@
+<wxs module="util">
+  function hasValue(arr, val) {
+    if (!arr || arr.length === 0) return false;
+    return arr.indexOf(val) !== -1;
+  }
+  module.exports = {
+    hasValue: hasValue
+  };
+</wxs>
+
 <view class="wrap" bindtap="tapWrap">
   <view class="title">所有药物列表</view>
   
   <scroll-view scroll-y class="list-scroll">
-    <!-- 单条药品滑动容器 -->
     <movable-area 
       wx:for="{{allMedicines}}" 
       wx:key="id" 
@@ -21,13 +30,10 @@
         data-id="{{item.id}}"
         disabled="{{activeId === item.id}}"
       >
-        <!-- 左侧药品信息区域 -->
         <view class="med-info" catchtap="tapItem" data-id="{{item.id}}">
           <text class="med-name">{{item.name}}</text>
           <text class="med-dose">{{item.dose}} · {{item.takeTime}} {{item.period==='morning'?'早':item.period==='noon'?'午':'晚'}}</text>
         </view>
-        
-        <!-- 右侧操作按钮（默认隐藏，左滑出现） -->
         <view class="btn-group">
           <view catchtap="editItem" data-id="{{item.id}}" class="edit-btn">编辑</view>
           <view catchtap="deleteItem" data-id="{{item.id}}" class="del-btn">删除</view>
@@ -38,15 +44,31 @@
 
   <button bindtap="addMedicine" class="add-btn">添加药品</button>
 
-  <!-- 新增/编辑弹窗 -->
   <view wx:if="{{showEditPopup}}" class="popup-mask" catchtap="closePopup">
-    <view class="popup-box" catchtap>
+    <view class="popup-box" catchtap="noop">
       <view class="pop-title">{{editId===null?'新增药品':'编辑药品'}}</view>
+      
       <input class="inp" placeholder="药品名称" value="{{formName}}" bindinput="inputName"/>
       <input class="inp" placeholder="服用时间 例:07:30" value="{{formTakeTime}}" bindinput="inputTime"/>
       <input class="inp" placeholder="剂量 例:1粒" value="{{formDose}}" bindinput="inputDose"/>
-      <input class="inp" placeholder="服用周期说明" value="{{formCycle}}" bindinput="inputCycle"/>
-      <!-- 修改：picker 的 value 改为数字索引 -->
+      <input class="inp" placeholder="服用周期说明 例：每天一次" value="{{formCycle}}" bindinput="inputCycle"/>
+      
+      <!-- 服药星期 - 改用wxs函数判断，解决空数组全亮BUG -->
+      <view class="week-box">
+        <text class="week-label"> 选择服药日 <text style="color:#f53f3f;font-size:22rpx;">（至少选1天）</text></text>
+        <view class="week-grid">
+          <view 
+            wx:for="{{weekOptions}}" 
+            wx:key="value" 
+            bindtap="clickWeek" 
+            data-val="{{item.value}}"
+            class="week-item {{util.hasValue(formWeekDays, item.value) ? 'active' : ''}}"
+          >
+            <text class="week-day">{{item.label}}</text>
+          </view>
+        </view>
+      </view>
+
       <picker 
         value="{{formPeriod === 'morning' ? 0 : formPeriod === 'noon' ? 1 : 2}}" 
         bindchange="changePeriod" 
@@ -54,6 +76,7 @@
       >
         <view class="picker-txt">时段：{{formPeriod==='morning'?'早上':formPeriod==='noon'?'中午':'晚上'}}</view>
       </picker>
+      
       <view class="pop-btns">
         <button bindtap="closePopup" class="cancel-btn">取消</button>
         <button bindtap="saveMedicine" class="save-btn">保存</button>

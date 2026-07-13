@@ -10,7 +10,8 @@
     "pages/medicine-manage/medicine-manage",
     "pages/guard-manage/guard-manage",
     "pages/patient-detail/patient-detail",
-    "pages/patient-edit/patient-edit"
+    "pages/patient-edit/patient-edit",
+    "pages/statistics/statistics"
   ],
   "window": {
     "backgroundTextStyle": "light",
@@ -43,6 +44,7 @@
   },
   "lazyCodeLoading": "requiredComponents",
   "usingComponents": {
-    "fab-pill": "components/fab-pill/fab-pill"
+    "fab-pill": "components/fab-pill/fab-pill",
+    "calendar-fab": "components/calendar-fab/calendar-fab"
   }
 }

@@ -1,4 +1,4 @@
-// app.ts
+import { isNeedTakeToday } from "./utils/medicine-filter";
 App({
   globalData: {
     userInfo: {
@@ -6,6 +6,7 @@ App({
       nickName: "",
       openid: ""
     },
+    isLoginedFlag: false,
     isLogin: false,
     userStorage: {
       guardPatientList: [] as Array<{
@@ -14,7 +15,7 @@ App({
         phone: string;
         relation: string;
       }>,
-      currentGuardId: 0,  // 改为数字类型
+      currentGuardId: 0,
       medicineList: [] as Array<{
         id: number;
         guardId: number;
@@ -22,13 +23,21 @@ App({
         takeTime: string;
         dose: string;
         cycle: string;
+        weekDays: number[]; // 服药星期数组 [2,4]周二周四
         period: "morning" | "noon" | "night";
         finished: boolean;
       }>,
+      // 升级完整服药历史记录，支撑日历/时间轴统计
       takeRecordList: [] as Array<{
+        recordId: number;
         guardId: number;
+        medId: number;
+        date: string; // "2026/07/13"
+        planTime: string;
+        finishTime?: string;
+        status: "done" | "miss";
         name: string;
-        time: string;
+        dose: string;
       }>,
       takeCount: { total: 0, finish: 0 },
       healthList: [] as any[]
@@ -39,18 +48,17 @@ App({
     this.refreshLoginState();
   },
 
-  // 刷新登录状态
   refreshLoginState() {
     try {
       const storageUser = wx.getStorageSync("userInfo");
-      if (storageUser && storageUser.openid) {
-        this.globalData.userInfo = { 
-          ...this.globalData.userInfo, 
-          ...storageUser 
+      const loginFlag = wx.getStorageSync("isLoginedFlag");
+      if (storageUser && storageUser.openid && loginFlag === true) {
+        this.globalData.userInfo = {
+          ...this.globalData.userInfo,
+          ...storageUser
         };
+        this.globalData.isLoginedFlag = true;
         this.globalData.isLogin = true;
-        
-        // 加载用户数据
         const key = `userData_${storageUser.openid}`;
         const userData = wx.getStorageSync(key);
         if (userData) {
@@ -60,26 +68,31 @@ App({
           };
         }
       } else {
-        // 未登录状态
+        this.globalData.isLoginedFlag = false;
         this.globalData.isLogin = false;
         this.globalData.userInfo = { avatarUrl: "", nickName: "", openid: "" };
-        // 保留 userStorage 数据，不清空
       }
     } catch (e) {
       console.error('刷新登录状态失败', e);
+      this.globalData.isLoginedFlag = false;
       this.globalData.isLogin = false;
     }
   },
 
-  // 设置用户信息（登录时调用）
   setUserInfo(info: Partial<{ avatarUrl: string; nickName: string; openid: string }>) {
-    this.globalData.userInfo = { ...this.globalData.userInfo, ...info };
+    const localUser = wx.getStorageSync("userInfo") || {};
+    const finalUser = {
+      ...localUser,
+      ...info
+    };
+    this.globalData.userInfo = finalUser;
+    this.globalData.isLoginedFlag = true;
     this.globalData.isLogin = true;
     wx.setStorageSync("userInfo", this.globalData.userInfo);
+    wx.setStorageSync("isLoginedFlag", true);
     this.loadUserData(this.globalData.userInfo.openid);
   },
 
-  // 加载用户数据
   loadUserData(openid: string) {
     if (!openid) return;
     const key = `userData_${openid}`;
@@ -92,7 +105,6 @@ App({
     }
   },
 
-  // 保存用户数据
   saveUserData() {
     const openid = this.globalData.userInfo.openid;
     if (!openid) return;
@@ -100,12 +112,8 @@ App({
     wx.setStorageSync(key, this.globalData.userStorage);
   },
 
-  // 核心校验方法：检查登录和监护
   checkGuardianExist(): boolean {
-    // 刷新状态，确保数据最新
     this.refreshLoginState();
-    
-    // 一级校验：未登录
     if (!this.globalData.isLogin || !this.globalData.userInfo.openid) {
       wx.showModal({
         title: "登录提示",
@@ -119,25 +127,21 @@ App({
       });
       return false;
     }
-    
     return true;
   },
 
-  // 获取当前监护对象ID
   getCurrentGuardId(): number {
     return this.globalData.userStorage.currentGuardId || 0;
   },
 
-  // 获取当前监护对象列表
   getGuardianList() {
     return this.globalData.userStorage.guardPatientList || [];
   },
 
-  // 获取当前监护的药品列表
+  // 过滤今日需服用药品（首页/打卡页）
   getCurrentMedicineList() {
     const guardId = this.getCurrentGuardId();
-    return this.globalData.userStorage.medicineList.filter(
-      item => item.guardId === guardId
-    );
+    const allMed = this.globalData.userStorage.medicineList || [];
+    return allMed.filter(item => item.guardId === guardId && isNeedTakeToday(item.weekDays));
   }
 })

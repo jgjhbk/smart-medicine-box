@@ -1,4 +1,5 @@
 <!-- pages/medicine/medicine.wxml -->
+<fab-pill/>
 <view class="wrap">
   <view class="title">今日药品列表</view>
 

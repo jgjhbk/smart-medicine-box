@@ -5,6 +5,7 @@ type ManageMedicineItem = {
   takeTime: string;
   dose: string;
   cycle: string;
+  weekDays: number[];
   period: "morning" | "noon" | "night";
   finished: boolean;
 };
@@ -19,10 +20,20 @@ Page({
     formDose: "",
     formCycle: "",
     formPeriod: "morning",
+    formWeekDays: [] as number[],
     activeId: 0,
     slideLocked: false,
     swipeStartX: 0,
-    isSwiping: false
+    isSwiping: false,
+    weekOptions: [
+      { label: '周一', value: 1 },
+      { label: '周二', value: 2 },
+      { label: '周三', value: 3 },
+      { label: '周四', value: 4 },
+      { label: '周五', value: 5 },
+      { label: '周六', value: 6 },
+      { label: '周日', value: 7 }
+    ]
   },
 
   onLoad() {
@@ -36,7 +47,6 @@ Page({
 
   loadMedicines() {
     const app = getApp();
-    // 统一从全局账号缓存读取选中监护ID，和监护页同源，无数据不同步
     const targetGuardId = app.getCurrentGuardId();
     const allList = app.globalData.userStorage.medicineList || [];
     const filterList = allList.filter((item) => item.guardId === targetGuardId);
@@ -106,7 +116,8 @@ Page({
       formTakeTime: "",
       formDose: "",
       formCycle: "",
-      formPeriod: "morning"
+      formPeriod: "morning",
+      formWeekDays: []
     });
   },
 
@@ -114,7 +125,7 @@ Page({
     const id = Number(e.currentTarget.dataset.id);
     const item = this.data.allMedicines.find((i: ManageMedicineItem) => i.id === id);
     if (!item) return;
-    
+    const weekArr = Array.isArray(item.weekDays) ? item.weekDays : [];
     this.setData({ 
       activeId: 0,
       showEditPopup: true,
@@ -123,7 +134,8 @@ Page({
       formTakeTime: item.takeTime,
       formDose: item.dose,
       formCycle: item.cycle,
-      formPeriod: item.period
+      formPeriod: item.period,
+      formWeekDays: weekArr
     });
   },
 
@@ -147,56 +159,75 @@ Page({
     });
   },
 
+  // 修复：点击方块切换选中
+  clickWeek(e: any) {
+    const val = Number(e.currentTarget.dataset.val);
+    // 确保所有值都是数字类型
+    const arr = this.data.formWeekDays.map(v => Number(v));
+    const idx = arr.indexOf(val);
+    if (idx > -1) {
+      arr.splice(idx, 1);
+    } else {
+      arr.push(val);
+    }
+    arr.sort((a, b) => a - b);
+    console.log("当前选中星期数组：", arr);
+    this.setData({ formWeekDays: arr });
+  },
+
   saveMedicine() {
     const app = getApp();
-    const { formName, formTakeTime, formDose, formCycle, formPeriod, editId } = this.data;
-    const currentGid = app.getCurrentGuardId();
-    // 统一全局获取选中监护，不会出现gid=0
-    if (!formName || !formTakeTime || !formDose || !formCycle || !currentGid) {
-      wx.showToast({ title: "请完善信息，监护对象不能为空", icon: "none" });
+    const data = this.data;
+    const name = data.formName.trim();
+    const time = data.formTakeTime.trim();
+    const dose = data.formDose.trim();
+    const cycle = data.formCycle.trim();
+    const weekArr = data.formWeekDays;
+    const period = data.formPeriod;
+    const editId = data.editId;
+
+    console.log("【保存校验】星期数组：", weekArr, "长度：", weekArr.length);
+    const guardId = app.getCurrentGuardId();
+    if (!name || !time || !dose || !cycle || !guardId || weekArr.length === 0) {
+      wx.showToast({ title: "请完善信息并选择服药星期", icon: "none" });
       return;
     }
 
-    const fullList = app.globalData.userStorage.medicineList || [];
-    let newList: ManageMedicineItem[] = [...fullList];
+    const list = app.globalData.userStorage.medicineList || [];
+    const newList: ManageMedicineItem[] = [...list];
     if (editId === null) {
-      // 新增药品
-      const maxId = newList.length ? Math.max(...newList.map((i: ManageMedicineItem) => i.id)) : 0;
+      const maxId = newList.length ? Math.max(...newList.map(i => i.id)) : 0;
       newList.push({
         id: maxId + 1,
-        guardId: currentGid,
-        name: formName,
-        takeTime: formTakeTime,
-        dose: formDose,
-        cycle: formCycle,
-        period: formPeriod as "morning" | "noon" | "night",
+        guardId,
+        name,
+        takeTime: time,
+        dose,
+        cycle,
+        weekDays: weekArr,
+        period: period as "morning" | "noon" | "night",
         finished: false
       });
     } else {
-      // 编辑药品
-      newList = newList.map((item: ManageMedicineItem) => {
-        if (item.id === editId) {
-          return { 
-            ...item, 
-            name: formName, 
-            takeTime: formTakeTime, 
-            dose: formDose, 
-            cycle: formCycle, 
-            period: formPeriod as "morning" | "noon" | "night" 
+      for (let i = 0; i < newList.length; i++) {
+        if (newList[i].id === editId) {
+          newList[i] = {
+            ...newList[i],
+            name,
+            takeTime: time,
+            dose,
+            cycle,
+            weekDays: weekArr,
+            period: period as "morning" | "noon" | "night"
           };
+          break;
         }
-        return item;
-      });
+      }
     }
-    // 更新全局并持久化账号数据
     app.globalData.userStorage.medicineList = newList;
     app.saveUserData();
-    
     this.loadMedicines();
-    this.setData({ 
-      showEditPopup: false, 
-      activeId: 0 
-    });
+    this.setData({ showEditPopup: false, activeId: 0 });
     wx.showToast({ title: "保存成功" });
   },
 
@@ -204,14 +235,24 @@ Page({
     this.setData({ showEditPopup: false });
   },
 
-  inputName(e: any) { this.setData({ formName: e.detail.value }); },
-  inputTime(e: any) { this.setData({ formTakeTime: e.detail.value }); },
-  inputDose(e: any) { this.setData({ formDose: e.detail.value }); },
-  inputCycle(e: any) { this.setData({ formCycle: e.detail.value }); },
+  inputName(e: any) { 
+    this.setData({ formName: e.detail.value }); 
+  },
+  inputTime(e: any) { 
+    this.setData({ formTakeTime: e.detail.value }); 
+  },
+  inputDose(e: any) { 
+    this.setData({ formDose: e.detail.value }); 
+  },
+  inputCycle(e: any) { 
+    this.setData({ formCycle: e.detail.value }); 
+  },
   
   changePeriod(e: any) {
-    const value = e.detail.value;
-    const periodMap = ['morning', 'noon', 'night'];
-    this.setData({ formPeriod: periodMap[value] as "morning" | "noon" | "night" });
-  }
+    const val = e.detail.value;
+    const map = ["morning", "noon", "night"];
+    this.setData({ formPeriod: map[val] as "morning" | "noon" | "night" });
+  },
+
+  noop() {}
 })
