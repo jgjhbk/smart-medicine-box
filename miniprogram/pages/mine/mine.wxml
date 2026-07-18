@@ -1,15 +1,12 @@
+<calendar-fab/>
 <fab-pill/>
 <view class="wrap">
-  <!-- 未登录：账号注册登录表单 -->
+  <!-- 未登录：微信身份登录 -->
   <view wx:if="{{!isLogin}}" class="login-box">
-    <view class="login-title">账号登录 / 注册</view>
-    <input class="input-item" placeholder="自定义账号ID" bindinput="uidInput" value="{{inputUid}}"/>
-    <input class="input-item" password placeholder="登录密码" bindinput="pwdInput" value="{{inputPwd}}"/>
-    <view class="btn-row">
-      <button bindtap="register" class="reg-btn">注册账号</button>
-      <button bindtap="doLogin" class="login-btn">登录</button>
-    </view>
-    <text class="tip">登录相同ID即可恢复全部监护、药品数据</text>
+    <view class="login-title">微信身份登录</view>
+    <text class="login-desc">登录后，监护对象、药品计划、打卡记录和健康数据将安全同步到云端。</text>
+    <button bindtap="doWechatLogin" loading="{{isLoggingIn}}" disabled="{{isLoggingIn}}" class="wechat-login-btn">微信一键登录</button>
+    <text class="tip">首次登录会自动迁移当前设备中的原有数据</text>
   </view>
 
   <!-- 已登录用户头部 -->

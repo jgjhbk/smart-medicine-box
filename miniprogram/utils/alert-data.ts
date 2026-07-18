@@ -6,7 +6,16 @@ export type AlertItem = {
   createDay: number; // 生成当天0点时间戳，区分今天/昨天
 };
 
-const ALERT_CACHE_KEY = "miss_alert_cache";
+function getUserCacheKey(suffix: string, appInstance?: IAppOption) {
+  const app = appInstance || getApp<IAppOption>();
+  const openid = app && app.globalData.userInfo.openid || "guest";
+  return `${suffix}_${openid}`;
+}
+
+function applyReadState(list: AlertItem[]): AlertItem[] {
+  const readIds: number[] = wx.getStorageSync(getUserCacheKey("read_alert_ids")) || [];
+  return list.map(item => ({ ...item, read: item.read || readIds.includes(item.id) }));
+}
 
 // 获取当日0点时间戳
 function getDayZero(date: Date) {
@@ -17,12 +26,6 @@ function getTodayZero() {
   return getDayZero(new Date());
 }
 // 获取昨天0点
-function getYesterdayZero() {
-  const now = new Date();
-  const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-  return getDayZero(yesterday);
-}
-
 // "HH:mm" 转当日总分钟数
 function timeToMinute(timeStr: string) {
   const [hour, minute] = timeStr.split(":").map(Number);
@@ -35,59 +38,56 @@ function getNowMinute() {
 }
 
 // 匹配星期：Date.getDay() 0周日 → [7,1,2,3,4,5,6]
-function isTodayTake(weekArr: number[]) {
+function isDateTake(weekArr: number[], date: Date) {
   const dayNumMap = [7, 1, 2, 3, 4, 5, 6];
-  const todayIndex = new Date().getDay();
-  const targetWeek = dayNumMap[todayIndex];
+  const targetWeek = dayNumMap[date.getDay()];
   return weekArr.includes(targetWeek);
 }
 
 // 每日重置打卡状态：归档昨日记录，和预警完全隔离
-function resetDailyFinished() {
-  const app = getApp();
+export function syncDailyMedicineRecords(appInstance?: IAppOption) {
+  const app = appInstance || getApp<IAppOption>();
+  if (!app || !app.globalData) return;
   const storage = app.globalData.userStorage;
-  const todayStr = new Date().toLocaleDateString();
-  const lastResetDay = wx.getStorageSync("last_reset_day") || "";
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()}`;
+  const resetKey = getUserCacheKey("last_reset_day", app);
+  const lastResetDay = wx.getStorageSync(resetKey) || "";
 
   if (todayStr === lastResetDay) return;
+  if (!lastResetDay) {
+    wx.setStorageSync(resetKey, todayStr);
+    return;
+  }
 
-  // 归档昨日服药记录存入takeRecordList（日历不受预警影响）
-  const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  const yesterdayDate = `${yesterday.getFullYear()}/${yesterday.getMonth() + 1}/${yesterday.getDate()}`;
-  const nowMin = getNowMinute();
-
-  storage.medicineList.forEach(med => {
-    if (!isTodayTake(med.weekDays)) return;
-    const existRecord = storage.takeRecordList.find(
-      r => r.date === yesterdayDate && r.medId === med.id
-    );
-    if (existRecord) return;
-
-    let status: "done" | "miss";
-    let finishTime: string | undefined;
-    if (med.finished) {
-      status = "done";
-      finishTime = new Date().toLocaleString();
-    } else if (timeToMinute(med.takeTime) < nowMin) {
-      status = "miss";
-      finishTime = undefined;
-    } else {
-      return;
-    }
-
-    const archiveItem = {
-      recordId: Date.now() + Math.floor(Math.random() * 1000),
-      guardId: med.guardId,
-      medId: med.id,
-      date: yesterdayDate,
-      planTime: med.takeTime,
-      finishTime,
-      status,
-      name: med.name,
-      dose: med.dose
-    };
-    storage.takeRecordList.push(archiveItem);
-  });
+  // 从上次打开日期补齐到昨天，避免多日未打开时漏掉中间记录。
+  const [lastYear, lastMonth, lastDate] = String(lastResetDay).split("/").map(Number);
+  const cursor = new Date(lastYear, lastMonth - 1, lastDate);
+  const todayZero = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let offset = 0;
+  while (cursor < todayZero && offset < 366) {
+    const archiveDate = `${cursor.getFullYear()}/${cursor.getMonth() + 1}/${cursor.getDate()}`;
+    storage.medicineList.forEach(med => {
+      if (!isDateTake(med.weekDays, cursor)) return;
+      const existRecord = storage.takeRecordList.find(
+        r => r.date === archiveDate && r.medId === med.id
+      );
+      if (existRecord) return;
+      storage.takeRecordList.push({
+        recordId: Date.now() + offset * 10000 + Math.floor(Math.random() * 1000),
+        guardId: med.guardId,
+        medId: med.id,
+        date: archiveDate,
+        planTime: med.takeTime,
+        finishTime: undefined,
+        status: "miss" as const,
+        name: med.name,
+        dose: med.dose
+      });
+    });
+    cursor.setDate(cursor.getDate() + 1);
+    offset++;
+  }
 
   // 重置今日所有药品为未打卡
   storage.medicineList.forEach(med => {
@@ -95,16 +95,14 @@ function resetDailyFinished() {
   });
 
   app.globalData.userStorage = storage;
-  wx.setStorageSync("userStorage", storage);
-  wx.setStorageSync("last_reset_day", todayStr);
+  app.saveUserData();
+  wx.setStorageSync(resetKey, todayStr);
 }
 
 // 清理规则：1.只保留今日预警 2.过滤已完成服药药品对应的预警
 function cleanOldMissAlert(list: AlertItem[], medicineList: any[]) {
   const todayZero = getTodayZero();
   return list.filter(item => {
-    // 静态预警1、3永久保留
-    if ([1, 3].includes(item.id)) return true;
     // 只保留今日生成预警
     if (item.createDay !== todayZero) return false;
     // 提取预警内药品名称，匹配medicineList，已打卡则过滤掉这条预警
@@ -116,20 +114,19 @@ function cleanOldMissAlert(list: AlertItem[], medicineList: any[]) {
 
 // 更新预警等级（现在只有今日预警，只会是warn橙色）
 function updateMissAlertLevel(missList: AlertItem[]): AlertItem[] {
-  const todayZero = getTodayZero();
   return missList.map(item => {
-    if ([1, 3].includes(item.id)) return item;
     return { ...item, level: "warn" };
   });
 }
 
 // 生成今日漏服预警
 function createMissAlert(): AlertItem[] {
-  const app = getApp();
+  const app = getApp<IAppOption>();
   const userStorage = app.globalData.userStorage;
   const currentGuardId = userStorage.currentGuardId ?? 0;
   const allMedicine = userStorage.medicineList ?? [];
-  let missAlertList: AlertItem[] = wx.getStorageSync(ALERT_CACHE_KEY) || [];
+  const cacheKey = getUserCacheKey("miss_alert_cache");
+  let missAlertList: AlertItem[] = wx.getStorageSync(cacheKey) || [];
   const nowMin = getNowMinute();
   const todayZero = getTodayZero();
 
@@ -140,13 +137,12 @@ function createMissAlert(): AlertItem[] {
     if (
       med.guardId !== currentGuardId
       || med.finished === true // 已打卡直接跳过，不生成预警
-      || !isTodayTake(med.weekDays)
+      || !isDateTake(med.weekDays, new Date())
       || timeToMinute(med.takeTime) > nowMin
     ) return;
 
     const exist = missAlertList.find(
-      item => !([1, 3].includes(item.id))
-        && item.text.includes(med.name)
+      item => item.text.includes(med.name)
         && item.createDay === todayZero
     );
     if (exist) return;
@@ -162,42 +158,78 @@ function createMissAlert(): AlertItem[] {
   });
 
   missAlertList = updateMissAlertLevel(missAlertList);
-  wx.setStorageSync(ALERT_CACHE_KEY, missAlertList);
+  wx.setStorageSync(cacheKey, missAlertList);
   return missAlertList;
+}
+
+function createMedicineAlerts(): AlertItem[] {
+  const app = getApp<IAppOption>();
+  const guardId = app.getCurrentGuardId();
+  const today = new Date();
+  const todayZero = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const createDay = todayZero.getTime();
+  const result: AlertItem[] = [];
+
+  app.globalData.userStorage.medicineList
+    .filter(medicine => medicine.guardId === guardId)
+    .forEach(medicine => {
+      if (medicine.expiryDate) {
+        const parts = medicine.expiryDate.split("-").map(Number);
+        const expiry = new Date(parts[0], parts[1] - 1, parts[2]);
+        const days = Math.ceil((expiry.getTime() - todayZero.getTime()) / 86400000);
+        if (days < 0) {
+          result.push({ id: -(medicine.id * 100 + 1), text: `【${medicine.name}】已过期，请停止使用并及时处理`, level: "danger", read: false, createDay });
+        } else if (days <= 7) {
+          result.push({ id: -(medicine.id * 100 + 2), text: `【${medicine.name}】将在${days}天内到期，请尽快检查或备药`, level: "danger", read: false, createDay });
+        } else if (days <= 30) {
+          result.push({ id: -(medicine.id * 100 + 3), text: `【${medicine.name}】距离有效期还有${days}天`, level: "warn", read: false, createDay });
+        }
+      }
+
+      if (medicine.stock !== undefined) {
+        const doseMatch = medicine.dose.match(/\d+(?:\.\d+)?/);
+        const doseCount = doseMatch ? Number(doseMatch[0]) : 1;
+        if (medicine.stock <= 0) {
+          result.push({ id: -(medicine.id * 100 + 4), text: `【${medicine.name}】库存已用完，请及时补充`, level: "danger", read: false, createDay });
+        } else if (medicine.stock <= doseCount * 3) {
+          result.push({ id: -(medicine.id * 100 + 5), text: `【${medicine.name}】当前库存仅剩${medicine.stock}，预计不足3次用量`, level: "warn", read: false, createDay });
+        }
+      }
+    });
+  return result;
 }
 
 // 导出获取预警列表
 export function getAlertList(): AlertItem[] {
-  resetDailyFinished();
-  // 移除id=2假昨日漏服预警
-  const staticAlert: AlertItem[] = [
-    {
-      id: 1,
-      text: "硝苯地平降压片距离过期不足7天，请尽快备药",
-      level: "danger",
-      read: false,
-      createDay: 0
-    },
-    {
-      id: 3,
-      text: "碳酸钙D3钙片库存仅剩3天用量",
-      level: "warn",
-      read: false,
-      createDay: 0
-    }
-  ];
-  const missAlert = createMissAlert();
-  return [...staticAlert, ...missAlert];
+  syncDailyMedicineRecords();
+  return applyReadState(createMedicineAlerts().concat(createMissAlert()));
 }
 
 // 【新增工具函数】服药打卡后手动删除对应药品预警（推荐打卡按钮调用）
 export function removeMedAlert(medName: string) {
-  let missAlertList: AlertItem[] = wx.getStorageSync(ALERT_CACHE_KEY) || [];
+  const cacheKey = getUserCacheKey("miss_alert_cache");
+  let missAlertList: AlertItem[] = wx.getStorageSync(cacheKey) || [];
   const todayZero = getTodayZero();
   // 删除今日该药品的预警
   missAlertList = missAlertList.filter(item => {
-    if ([1, 3].includes(item.id)) return true;
     return !(item.text.includes(medName) && item.createDay === todayZero);
   });
-  wx.setStorageSync(ALERT_CACHE_KEY, missAlertList);
+  wx.setStorageSync(cacheKey, missAlertList);
+}
+
+export function markAlertRead(alertId: number) {
+  const readKey = getUserCacheKey("read_alert_ids");
+  const readIds: number[] = wx.getStorageSync(readKey) || [];
+  if (!readIds.includes(alertId)) {
+    readIds.push(alertId);
+    wx.setStorageSync(readKey, readIds);
+  }
+  const cacheKey = getUserCacheKey("miss_alert_cache");
+  const list: AlertItem[] = wx.getStorageSync(cacheKey) || [];
+  const target = list.find(item => item.id === alertId);
+  if (target) {
+    target.read = true;
+    wx.setStorageSync(cacheKey, list);
+  }
+  return true;
 }

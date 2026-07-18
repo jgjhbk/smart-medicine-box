@@ -23,7 +23,7 @@
           class="day-item {{item.select ? 'active-day' : ''}}"
           bindtap="selectDay" data-date="{{item.date}}">
       <text class="day-num">{{item.day}}</text>
-      <!-- 状态圆点：绿色=全部完成 黄色=存在漏服 -->
+      <!-- 状态圆点：绿色=全部完成，橙色=存在漏服，蓝色=今日待服 -->
       <view wx:if="{{item.dotType !== ''}}" class="dot {{item.dotType}}"></view>
     </view>
   </view>
@@ -42,6 +42,7 @@
           <text class="dose-txt">{{item.dose}}</text>
           <text wx:if="{{item.status === 'done'}}" class="finish-txt">实际打卡：{{item.finishTime}}</text>
           <text wx:if="{{item.status === 'miss'}}" class="miss-txt">当日漏服，未按时服用</text>
+          <text wx:if="{{item.status === 'pending'}}" class="pending-txt">今日待服用</text>
         </view>
       </view>
     </view>

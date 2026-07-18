@@ -14,9 +14,10 @@
       <text class="label required">昵称</text>
       <input 
         class="nick-input" 
+        type="nickname"
         value="{{nickName}}" 
         bindinput="onNickInput" 
-        placeholder="请输入昵称（必填）"
+        placeholder="点击选择或输入微信昵称"
         maxlength="20"
       />
     </view>

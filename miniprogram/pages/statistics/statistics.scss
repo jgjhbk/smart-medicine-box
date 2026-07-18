@@ -84,6 +84,10 @@ page {
   background: #ff7c00;
 }
 
+.dot.pending {
+  background: #3677ff;
+}
+
 .timeline-wrap {
   background: #fff;
   border-radius: 20rpx;
@@ -138,6 +142,10 @@ page {
   background: #ff7c00;
 }
 
+.circle.pending {
+  background: #3677ff;
+}
+
 .timeline-content {
   flex: 1;
   min-width: 0;
@@ -164,4 +172,9 @@ page {
 .miss-txt {
   font-size: 26rpx;
   color: #f53f3f;
+}
+
+.pending-txt {
+  font-size: 26rpx;
+  color: #3677ff;
 }

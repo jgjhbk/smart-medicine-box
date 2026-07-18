@@ -1,6 +1,8 @@
 // logs.ts
 // const util = require('../../utils/util.js')
-import { formatTime } from '../../utils/alert-data'
+function formatTime(date: Date) {
+  return date.toLocaleString();
+}
 
 Component({
   data: {

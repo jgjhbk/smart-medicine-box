@@ -5,7 +5,6 @@
     "pages/dashboard/dashboard",
     "pages/mine/mine",
     "pages/user-info/user-info",
-    "pages/user-info/health-edit",
     "pages/health-edit/health-edit",
     "pages/medicine-manage/medicine-manage",
     "pages/guard-manage/guard-manage",
@@ -43,8 +42,5 @@
     ]
   },
   "lazyCodeLoading": "requiredComponents",
-  "usingComponents": {
-    "fab-pill": "components/fab-pill/fab-pill",
-    "calendar-fab": "components/calendar-fab/calendar-fab"
-  }
+  "usingComponents": {}
 }

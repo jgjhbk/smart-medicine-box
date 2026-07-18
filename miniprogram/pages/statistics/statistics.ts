@@ -1,3 +1,5 @@
+import { syncDailyMedicineRecords } from "../../utils/alert-data";
+
 type RecordItem = {
   recordId: number;
   guardId: number;
@@ -5,7 +7,7 @@ type RecordItem = {
   date: string;
   planTime: string;
   finishTime?: string;
-  status: "done" | "miss";
+  status: "done" | "miss" | "pending";
   name: string;
   dose: string;
 };
@@ -15,14 +17,14 @@ Page({
     currentYear: 0,
     currentMonth: 0,
     selectDate: "",
-    calendarList: Array<{
+    calendarList: [] as Array<{
       day: number;
       date: string;
-      dotType: "" | "done" | "miss";
+      dotType: "" | "done" | "miss" | "pending";
       select: boolean;
     }>,
-    allRecord: Array<RecordItem>,
-    dayRecordList: Array<RecordItem>
+    allRecord: [] as Array<RecordItem>,
+    dayRecordList: [] as Array<RecordItem>
   },
 
   onLoad() {
@@ -35,24 +37,50 @@ Page({
       currentYear: y,
       currentMonth: m,
       selectDate: todayStr
+    }, () => {
+      this.refreshRecords();
     });
-    this.loadAllRecords();
-    this.renderCalendar();
-    this.renderDayTimeline();
   },
 
   onShow() {
-    this.loadAllRecords();
-    this.renderCalendar();
-    this.renderDayTimeline();
+    this.refreshRecords();
   },
 
   // 读取当前监护所有打卡/漏服历史记录
-  loadAllRecords() {
-    const storage = getApp().globalData.userStorage;
+  refreshRecords() {
+    syncDailyMedicineRecords();
+    const storage = getApp<IAppOption>().globalData.userStorage;
     const gid = storage.currentGuardId;
     const list = storage.takeRecordList.filter(r => r.guardId === gid);
-    this.setData({ allRecord: list });
+    this.setData({ allRecord: list }, () => {
+      this.renderCalendar();
+      this.renderDayTimeline();
+    });
+  },
+
+  buildDayRecords(date: string): RecordItem[] {
+    const dayList: RecordItem[] = this.data.allRecord.filter(record => record.date === date);
+    const now = new Date();
+    const today = `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()}`;
+    if (date !== today) return dayList;
+
+    const app = getApp<IAppOption>();
+    app.getCurrentMedicineList().forEach(medicine => {
+      const exists = dayList.some(record => record.medId === medicine.id);
+      if (!exists) {
+        dayList.push({
+          recordId: -medicine.id,
+          guardId: medicine.guardId,
+          medId: medicine.id,
+          date,
+          planTime: medicine.takeTime,
+          status: "pending",
+          name: medicine.name,
+          dose: medicine.dose
+        });
+      }
+    });
+    return dayList;
   },
 
   // 切换上月
@@ -83,7 +111,7 @@ Page({
 
   // 渲染当月日历格子 + 每日状态圆点
   renderCalendar() {
-    const { currentYear, currentMonth, allRecord, selectDate } = this.data;
+    const { currentYear, currentMonth, selectDate } = this.data;
     const firstDay = new Date(currentYear, currentMonth - 1, 1);
     const lastDay = new Date(currentYear, currentMonth, 0);
     const totalDays = lastDay.getDate();
@@ -97,11 +125,12 @@ Page({
     // 填充当月日期
     for (let d = 1; d <= totalDays; d++) {
       const dateStr = `${currentYear}/${currentMonth}/${d}`;
-      const dayRecords = allRecord.filter(r => r.date === dateStr);
-      let dotType: "" | "done" | "miss" = "";
+      const dayRecords = this.buildDayRecords(dateStr);
+      let dotType: "" | "done" | "miss" | "pending" = "";
       if (dayRecords.length > 0) {
-        // 存在漏服标黄色圆点，全部完成标绿色
-        dotType = dayRecords.some(i => i.status === "miss") ? "miss" : "done";
+        if (dayRecords.some(item => item.status === "miss")) dotType = "miss";
+        else if (dayRecords.some(item => item.status === "pending")) dotType = "pending";
+        else dotType = "done";
       }
       calendar.push({
         day: d,
@@ -124,8 +153,8 @@ Page({
 
   // 渲染选中日期的服药时间轴
   renderDayTimeline() {
-    const { selectDate, allRecord } = this.data;
-    const dayList = allRecord.filter(r => r.date === selectDate);
+    const { selectDate } = this.data;
+    const dayList = this.buildDayRecords(selectDate);
     // 按服药时间从小到大排序
     dayList.sort((a, b) => {
       const [h1, m1] = a.planTime.split(":").map(Number);

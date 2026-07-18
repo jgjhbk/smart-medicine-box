@@ -1,14 +1,4 @@
-import { getAlertList, AlertItem } from "../../utils/alert-data";
-
-interface UserInfo {
-  avatarUrl: string;
-  nickName: string;
-  openid?: string;
-}
-interface Account {
-  uid: string;
-  pwd: string;
-}
+import { getAlertList, markAlertRead, AlertItem } from "../../utils/alert-data";
 
 Page({
   data: {
@@ -17,8 +7,7 @@ Page({
     userAvatar: "",
     userName: "",
     isLogin: false,
-    inputUid: "",
-    inputPwd: "",
+    isLoggingIn: false,
     guardianCount: 0,
     medicineCount: 0,
     todayTaskCount: 0,
@@ -34,11 +23,10 @@ Page({
     this.checkLoginStatus();
     this.loadAlertData();
     this.loadStatistics();
-    this.setData({ inputUid: "", inputPwd: "" });
   },
 
   checkLoginStatus() {
-    const app = getApp();
+    const app = getApp<IAppOption>();
     app.refreshLoginState();
     const isLogin = app.globalData.isLogin;
     const userInfo = app.globalData.userInfo;
@@ -58,57 +46,32 @@ Page({
     }
   },
 
-  uidInput(e: any) {
-    this.setData({ inputUid: e.detail.value.trim() });
-  },
-  pwdInput(e: any) {
-    this.setData({ inputPwd: e.detail.value.trim() });
-  },
-
-  register() {
-    const { inputUid, inputPwd } = this.data;
-    if (!inputUid || !inputPwd) {
-      return wx.showToast({ title: "ID和密码不能为空", icon: "none" });
+  async doWechatLogin() {
+    if (this.data.isLoggingIn) return;
+    const app = getApp<IAppOption>();
+    this.setData({ isLoggingIn: true });
+    wx.showLoading({ title: "登录并同步中" });
+    try {
+      const result = await app.loginWithWechat();
+      this.checkLoginStatus();
+      this.loadStatistics();
+      this.loadAlertData();
+      wx.showToast({ title: result.migrated ? "旧数据已迁移" : "微信登录成功" });
+      const userInfo = app.globalData.userInfo;
+      if (!userInfo.avatarUrl || !userInfo.nickName || userInfo.nickName === "微信用户") {
+        setTimeout(() => wx.navigateTo({ url: "/pages/user-info/user-info?firstLogin=1" }), 600);
+      }
+    } catch (error) {
+      console.error("微信登录失败", error);
+      wx.showModal({
+        title: "登录失败",
+        content: "请确认 login 和 userData 云函数已上传部署，并已创建 user_data 数据库集合。",
+        showCancel: false
+      });
+    } finally {
+      wx.hideLoading();
+      this.setData({ isLoggingIn: false });
     }
-    if (inputUid.length < 4 || inputUid.length > 16) {
-      return wx.showToast({ title: "账号ID需4~16位", icon: "none" });
-    }
-    if (inputPwd.length < 6 || inputPwd.length > 16) {
-      return wx.showToast({ title: "密码需6~16位", icon: "none" });
-    }
-    let accountList: Account[] = wx.getStorageSync("accountList") || [];
-    if (accountList.find(item => item.uid === inputUid)) {
-      return wx.showToast({ title: "该ID已注册", icon: "none" });
-    }
-    accountList.push({ uid: inputUid, pwd: inputPwd });
-    wx.setStorageSync("accountList", accountList);
-    wx.showToast({ title: "注册成功，请登录" });
-  },
-
-  doLogin() {
-    const { inputUid, inputPwd } = this.data;
-    if (!inputUid || !inputPwd) {
-      return wx.showToast({ title: "请填写ID和密码", icon: "none" });
-    }
-    if (inputUid.length < 4 || inputUid.length > 16) {
-      return wx.showToast({ title: "账号ID需4~16位", icon: "none" });
-    }
-    if (inputPwd.length < 6 || inputPwd.length > 16) {
-      return wx.showToast({ title: "密码需6~16位", icon: "none" });
-    }
-    const accountList: Account[] = wx.getStorageSync("accountList") || [];
-    const target = accountList.find(item => item.uid === inputUid);
-    if (!target || target.pwd !== inputPwd) {
-      return wx.showToast({ title: "ID或密码错误", icon: "none" });
-    }
-    const app = getApp();
-    app.setUserInfo({ openid: inputUid });
-    this.checkLoginStatus();
-    this.loadStatistics();
-    wx.showToast({ title: "登录成功" });
-    setTimeout(() => {
-      wx.navigateTo({ url: "/pages/user-info/user-info" });
-    }, 800);
   },
 
   loadAlertData() {
@@ -117,7 +80,7 @@ Page({
   },
 
   loadStatistics() {
-    const app = getApp();
+    const app = getApp<IAppOption>();
     if (!app.globalData.isLogin) {
       this.setData({ guardianCount: 0, medicineCount: 0, todayTaskCount: 0, finishCount: 0 });
       return;
@@ -145,14 +108,14 @@ Page({
   },
 
   goGuardManage() {
-    const app = getApp();
+    const app = getApp<IAppOption>();
     const valid = app.checkGuardianExist();
     if (!valid) return;
     wx.navigateTo({ url: "/pages/guard-manage/guard-manage" });
   },
 
   goMedicineManage() {
-    const app = getApp();
+    const app = getApp<IAppOption>();
     const valid = app.checkGuardianExist();
     if (!valid) return;
     const guardianList = app.globalData.userStorage.guardPatientList;
@@ -182,12 +145,13 @@ Page({
   },
 
   doLogout() {
-    const app = getApp();
+    const app = getApp<IAppOption>();
     wx.removeStorageSync("tempAvatar");
     wx.removeStorageSync("isLoginedFlag");
+    wx.removeStorageSync("wechatLoginFlag");
     app.globalData.isLoginedFlag = false;
     app.globalData.isLogin = false;
-    app.globalData.userInfo = { avatarUrl: "", nickName: "", openid: "" };
+    app.globalData.userInfo = { avatarUrl: "", nickName: "", openid: "", authMode: "", gender: "保密", birthday: "", healthDesc: "" };
     this.setData({
       userAvatar: "",
       userName: "",
@@ -202,7 +166,7 @@ Page({
   },
 
   sortAlert() {
-    const arr = [...this.data.alertList];
+    const arr = this.data.alertList.slice();
     arr.sort((a, b) => {
       // 未读全部置顶
       if (a.read !== b.read) return Number(a.read) - Number(b.read);
@@ -217,17 +181,16 @@ Page({
   markRead(e: any) {
     if (!this.data.isLogin) return wx.showToast({ title: "请先登录", icon: "none" });
     const aid = Number(e.currentTarget.dataset.aid);
-    const list = [...this.data.alertList];
+    const list = this.data.alertList.slice();
     const target = list.find(i => i.id === aid);
     if (!target || target.read) return wx.showToast({ title: "已读", icon: "none" });
     target.read = true;
+    markAlertRead(aid);
     this.setData({ alertList: list }, () => {
       this.sortAlert();
       wx.showToast({ title: "已标记为已读" });
       // 动态漏服预警跳转打卡页面
-      if (aid > 1000000000000) {
-        wx.navigateTo({ url: "/pages/task-check/task-check" });
-      }
+      wx.switchTab({ url: "/pages/medicine/medicine" });
     });
   },
 

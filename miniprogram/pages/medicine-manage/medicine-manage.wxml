@@ -33,6 +33,7 @@
         <view class="med-info" catchtap="tapItem" data-id="{{item.id}}">
           <text class="med-name">{{item.name}}</text>
           <text class="med-dose">{{item.dose}} · {{item.takeTime}} {{item.period==='morning'?'早':item.period==='noon'?'午':'晚'}}</text>
+          <text class="med-dose">库存：{{item.stock === undefined ? '未填写' : item.stock}} · 有效期：{{item.expiryDate || '未填写'}}</text>
         </view>
         <view class="btn-group">
           <view catchtap="editItem" data-id="{{item.id}}" class="edit-btn">编辑</view>
@@ -52,6 +53,10 @@
       <input class="inp" placeholder="服用时间 例:07:30" value="{{formTakeTime}}" bindinput="inputTime"/>
       <input class="inp" placeholder="剂量 例:1粒" value="{{formDose}}" bindinput="inputDose"/>
       <input class="inp" placeholder="服用周期说明 例：每天一次" value="{{formCycle}}" bindinput="inputCycle"/>
+      <input class="inp" type="digit" placeholder="当前库存数量 例：30" value="{{formStock}}" bindinput="inputStock"/>
+      <picker mode="date" value="{{formExpiryDate}}" bindchange="changeExpiryDate">
+        <view class="picker-txt">有效期：{{formExpiryDate || '请选择药品有效期'}}</view>
+      </picker>
       
       <!-- 服药星期 - 改用wxs函数判断，解决空数组全亮BUG -->
       <view class="week-box">

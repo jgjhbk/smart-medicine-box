@@ -8,6 +8,8 @@ type ManageMedicineItem = {
   weekDays: number[];
   period: "morning" | "noon" | "night";
   finished: boolean;
+  expiryDate?: string;
+  stock?: number;
 };
 
 Page({
@@ -21,6 +23,8 @@ Page({
     formCycle: "",
     formPeriod: "morning",
     formWeekDays: [] as number[],
+    formExpiryDate: "",
+    formStock: "",
     activeId: 0,
     slideLocked: false,
     swipeStartX: 0,
@@ -46,7 +50,7 @@ Page({
   },
 
   loadMedicines() {
-    const app = getApp();
+    const app = getApp<IAppOption>();
     const targetGuardId = app.getCurrentGuardId();
     const allList = app.globalData.userStorage.medicineList || [];
     const filterList = allList.filter((item) => item.guardId === targetGuardId);
@@ -117,7 +121,9 @@ Page({
       formDose: "",
       formCycle: "",
       formPeriod: "morning",
-      formWeekDays: []
+      formWeekDays: [],
+      formExpiryDate: "",
+      formStock: ""
     });
   },
 
@@ -135,7 +141,9 @@ Page({
       formDose: item.dose,
       formCycle: item.cycle,
       formPeriod: item.period,
-      formWeekDays: weekArr
+      formWeekDays: weekArr,
+      formExpiryDate: item.expiryDate || "",
+      formStock: item.stock === undefined ? "" : String(item.stock)
     });
   },
 
@@ -185,18 +193,20 @@ Page({
     const weekArr = data.formWeekDays;
     const period = data.formPeriod;
     const editId = data.editId;
+    const expiryDate = data.formExpiryDate;
+    const stock = Number(data.formStock);
 
     console.log("【保存校验】星期数组：", weekArr, "长度：", weekArr.length);
     const guardId = app.getCurrentGuardId();
-    if (!name || !time || !dose || !cycle || !guardId || weekArr.length === 0) {
+    if (!name || !time || !dose || !cycle || !guardId || weekArr.length === 0 || !expiryDate || !Number.isFinite(stock) || stock < 0) {
       wx.showToast({ title: "请完善信息并选择服药星期", icon: "none" });
       return;
     }
 
     const list = app.globalData.userStorage.medicineList || [];
-    const newList: ManageMedicineItem[] = [...list];
+    const newList: ManageMedicineItem[] = list.slice();
     if (editId === null) {
-      const maxId = newList.length ? Math.max(...newList.map(i => i.id)) : 0;
+      const maxId = newList.reduce((max, item) => Math.max(max, item.id), 0);
       newList.push({
         id: maxId + 1,
         guardId,
@@ -206,7 +216,9 @@ Page({
         cycle,
         weekDays: weekArr,
         period: period as "morning" | "noon" | "night",
-        finished: false
+        finished: false,
+        expiryDate,
+        stock
       });
     } else {
       for (let i = 0; i < newList.length; i++) {
@@ -218,7 +230,9 @@ Page({
             dose,
             cycle,
             weekDays: weekArr,
-            period: period as "morning" | "noon" | "night"
+            period: period as "morning" | "noon" | "night",
+            expiryDate,
+            stock
           };
           break;
         }
@@ -246,6 +260,12 @@ Page({
   },
   inputCycle(e: any) { 
     this.setData({ formCycle: e.detail.value }); 
+  },
+  inputStock(e: any) {
+    this.setData({ formStock: e.detail.value });
+  },
+  changeExpiryDate(e: any) {
+    this.setData({ formExpiryDate: e.detail.value });
   },
   
   changePeriod(e: any) {

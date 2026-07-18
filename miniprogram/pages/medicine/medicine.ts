@@ -1,3 +1,5 @@
+import { removeMedAlert, syncDailyMedicineRecords } from "../../utils/alert-data";
+
 type RecordItem = {
   guardId: number;
   name: string;
@@ -13,6 +15,8 @@ type MedicineItem = {
   cycle: string;
   period: "morning" | "noon" | "night";
   finished: boolean;
+  expiryDate?: string;
+  stock?: number;
 };
 
 Page({
@@ -64,8 +68,9 @@ Page({
   },
 
   loadData() {
-    const app = getApp();
+    const app = getApp<IAppOption>();
     app.refreshLoginState();
+    if (app.globalData.isLogin) syncDailyMedicineRecords();
     const loginState = app.globalData.isLogin;
 
     const isValid = app.checkGuardianExist();
@@ -93,6 +98,10 @@ Page({
     const guardList = app.getGuardianList();
     const hasGuardian = guardList.length > 0;
     this.setData({ hasGuardian });
+    if (!hasGuardian) {
+      this.setData({ pageStatus: "noGuardian", medicineList: [], renderList: [], recordList: [] });
+      return;
+    }
 
     const filterMedicines = app.getCurrentMedicineList();
     // 简易当日展示记录
@@ -116,13 +125,13 @@ Page({
   },
 
   sortList() {
-    const arr = [...this.data.medicineList];
+    const arr = this.data.medicineList.slice();
     arr.sort((a, b) => Number(a.finished) - Number(b.finished));
     this.setData({ renderList: arr });
   },
 
   takeMedicine(e: any) {
-    const app = getApp();
+    const app = getApp<IAppOption>();
     if (!app.checkGuardianExist()) return;
 
     const targetId = Number(e.currentTarget.dataset.id);
@@ -134,9 +143,19 @@ Page({
       return;
     }
 
+    const doseMatch = targetItem.dose.match(/\d+(?:\.\d+)?/);
+    const doseCount = doseMatch ? Number(doseMatch[0]) : 1;
+    if (targetItem.stock !== undefined && targetItem.stock < doseCount) {
+      wx.showToast({ title: "库存不足，请先补充药品", icon: "none" });
+      return;
+    }
+
     // 1. 标记今日临时打卡状态
     storage.medicineList = storage.medicineList.map(item => {
-      if (item.id === targetId) return { ...item, finished: true };
+      if (item.id === targetId) {
+        const nextStock = item.stock === undefined ? undefined : Math.max(0, item.stock - doseCount);
+        return { ...item, finished: true, stock: nextStock };
+      }
       return item;
     });
 
@@ -168,8 +187,9 @@ Page({
 
     app.globalData.userStorage = storage;
     app.saveUserData();
+    removeMedAlert(targetItem.name);
     this.loadData();
-    wx.showToast({ title: '打卡成功 ✅', icon: 'success' });
+    wx.showToast({ title: '打卡成功', icon: 'success' });
   },
 
   goMine() {

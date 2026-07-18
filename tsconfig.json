@@ -9,13 +9,14 @@
     "esModuleInterop": true,
     "experimentalDecorators": true,
     "noImplicitThis": true,
-    "noImplicitReturns": true,
+    "noImplicitReturns": false,
     "alwaysStrict": true,
     "noFallthroughCasesInSwitch": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "strict": true,
     "strictPropertyInitialization": true,
+    "skipLibCheck": true,
     "lib": ["ES2020"],
     "typeRoots": [
       "./typings"

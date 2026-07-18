@@ -64,15 +64,16 @@ Page({
 
   loadPageSource(gid: number) {
     // 1.读取监护对象基础信息
-    const patientCache = wx.getStorageSync("guardPatientList") as GuardPatient[] || [];
+    const storage = getApp().globalData.userStorage;
+    const patientCache = storage.guardPatientList as GuardPatient[] || [];
     const detail = patientCache.find(item => item.id === gid) ?? null;
 
     // 2.筛选该患者全部体征数据
-    const allHealth = wx.getStorageSync("healthList") as HealthRecord[] || [];
+    const allHealth = storage.healthList as HealthRecord[] || [];
     const patientHealth = allHealth.filter(item => item.guardId === gid);
 
     // 3.筛选该患者用药数据
-    const allMed = wx.getStorageSync("medicineList") as MedicineItem[] || [];
+    const allMed = storage.medicineList as MedicineItem[] || [];
     const patientMed = allMed.filter(item => item.guardId === gid);
 
     this.setData({

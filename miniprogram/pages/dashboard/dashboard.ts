@@ -1,5 +1,6 @@
 import wxCharts from "../../utils/wxcharts-min.js";
-import { getAlertList, AlertItem } from "../../utils/alert-data";
+import { getAlertList } from "../../utils/alert-data";
+import { getGuardHealthList, HealthItem } from "../../utils/health-data";
 
 // 药品类型
 type MedicineItem = {
@@ -13,27 +14,19 @@ type MedicineItem = {
 };
 
 // 健康指标类型
-type HealthItem = {
-  label: string;
-  value: string;
-  unit: string;
-  updateDate: string;
-  icon: string;
-  key: string;
-};
-
 Page({
   data: {
     timeType: "week",
-    takeTotal: 28,
-    takeFinish: 24,
+    takeTotal: 0,
+    takeFinish: 0,
     takeRate: 0,
     dangerCount: 0,
     warnCount: 0,
-    weekHeartData: [72,68,75,80,76,70,73],
-    monthHeartData: [70,74,72,69,75,71,78,73,67,74,72,76,70,75,71,68,73,77,72,69,74,71,76,70,73,75,68,72],
-    weekX: ["周一","周二","周三","周四","周五","周六","周日"],
-    monthX: ["1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28"],
+    weekHeartData: [] as number[],
+    monthHeartData: [] as number[],
+    weekX: [] as string[],
+    monthX: [] as string[],
+    hasHeartData: false,
     chartWidth: 0,
     ringHeight: 0,
     lineHeight: 0,
@@ -47,63 +40,93 @@ Page({
       {id:3,name:"碳酸钙D3钙片",takeTime:"20:00",dose:"2片",cycle:"每日睡前",period:"night",finished:false},
       {id:5,name:"阿托伐他汀降脂药",takeTime:"21:00",dose:"1粒",cycle:"每晚睡前服用",period:"night",finished:false}
     ] as MedicineItem[],
-    healthList: [
-      { label: "血压", value: "170/210", unit: "毫米汞柱", updateDate: "2024-10-10", icon: "🩸", key: "blood" },
-      { label: "体重", value: "68", unit: "千克", updateDate: "2024-10-13", icon: "⚖️", key: "weight" },
-      { label: "心率", value: "78", unit: "次/分钟", updateDate: "2024-10-13", icon: "❤️", key: "heart" },
-      { label: "血氧饱和度", value: "96", unit: "%", updateDate: "2024-10-13", icon: "🫁", key: "oxygen" },
-      { label: "身高", value: "172", unit: "厘米", updateDate: "2024-10-08", icon: "📏", key: "height" }
-    ] as HealthItem[]
+    healthList: [] as HealthItem[]
   },
 
   // 页面实例缓存图表对象
   ringChart: null as any,
   lineChart: null as any,
+  chartTimer: null as any,
 
   // 读取本地打卡次数 + 计算完成率
   loadTakeCount() {
-    let countData = wx.getStorageSync("takeCount");
-    // 无缓存使用初始值 总计28 完成24
-    if (!countData) {
-      countData = { total: 28, finish: 24 };
-    }
-    const rate = Number((countData.finish / countData.total * 100).toFixed(1));
-    this.setData({
-      takeTotal: countData.total,
-      takeFinish: countData.finish,
-      takeRate: rate
-    }, () => {
-      // 更新数字后重绘环形图
-      this.drawRing();
+    const app = getApp<IAppOption>();
+    const guardId = app.getCurrentGuardId();
+    const storage = app.globalData.userStorage;
+    const now = new Date();
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const day = monday.getDay() || 7;
+    monday.setDate(monday.getDate() - day + 1);
+    const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6, 23, 59, 59);
+    const medicines = storage.medicineList.filter(item => item.guardId === guardId);
+    const medicineIds = new Set(medicines.map(item => item.id));
+    const records = (storage.takeRecordList || []).filter(record => {
+      if (record.guardId !== guardId || !medicineIds.has(record.medId)) return false;
+      const [year, month, date] = record.date.split("/").map(Number);
+      const recordDate = new Date(year, month - 1, date);
+      return recordDate >= monday && recordDate <= sunday;
     });
+
+    // 完整自然周口径：逐日汇总所有药品在周一至周日的计划次数。
+    let takeTotal = 0;
+    for (let offset = 0; offset < 7; offset++) {
+      const date = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + offset);
+      const weekDay = date.getDay() === 0 ? 7 : date.getDay();
+      medicines.forEach(medicine => {
+        if (medicine.weekDays.includes(weekDay)) takeTotal++;
+      });
+    }
+    const takeFinish = records.filter(item => item.status === "done").length;
+    const rate = takeTotal ? Number((takeFinish / takeTotal * 100).toFixed(1)) : 0;
+    this.setData({ takeTotal, takeFinish, takeRate: rate });
   },
 
   onLoad() {
     this.calculateChartSize();
-    this.countAlert();
-    this.loadTakeCount();
-
-    const cacheHealth = wx.getStorageSync("healthList");
-    if (cacheHealth && Array.isArray(cacheHealth) && cacheHealth.length === 5) {
-      this.setData({ healthList: cacheHealth })
-    }
-
-    wx.nextTick(() => {
-      setTimeout(() => {
-        this.drawRing();
-        this.drawLine();
-      }, 300);
-    });
   },
 
   // 切回看板自动刷新打卡次数
   onShow() {
+    getApp<IAppOption>().refreshLoginState();
+    this.countAlert();
     this.loadTakeCount();
+    this.loadHealthData();
+    this.scheduleCharts();
+  },
 
-    const cacheHealth = wx.getStorageSync("healthList");
-    if (cacheHealth && Array.isArray(cacheHealth) && cacheHealth.length === 5) {
-      this.setData({ healthList: cacheHealth })
-    }
+  onHide() {
+    if (this.chartTimer) clearTimeout(this.chartTimer);
+  },
+
+  onUnload() {
+    if (this.chartTimer) clearTimeout(this.chartTimer);
+  },
+
+  loadHealthData() {
+    const app = getApp<IAppOption>();
+    const guardId = app.getCurrentGuardId();
+    const healthList = getGuardHealthList(app.globalData.userStorage.healthList || [], guardId);
+    const heart = healthList.find(item => item.key === "heart" && item.value !== "--");
+    const heartValue = heart ? Number(heart.value) : NaN;
+    const hasHeartData = Number.isFinite(heartValue);
+    this.setData({
+      healthList,
+      hasHeartData,
+      weekHeartData: hasHeartData ? [heartValue] : [],
+      monthHeartData: hasHeartData ? [heartValue] : [],
+      weekX: hasHeartData ? ["最近"] : [],
+      monthX: hasHeartData ? ["最近"] : []
+    });
+  },
+
+  scheduleCharts() {
+    if (this.chartTimer) clearTimeout(this.chartTimer);
+    wx.nextTick(() => {
+      this.chartTimer = setTimeout(() => {
+        this.drawRing();
+        if (this.data.hasHeartData) this.drawLine();
+      }, 120);
+    });
   },
 
   // ===== 计算图表尺寸 =====
@@ -167,7 +190,7 @@ Page({
 
       const ctx = wx.createCanvasContext('ringCanvas');
 
-      this.ringChart = new wxCharts({
+      this.ringChart = new (wxCharts as any)({
         canvasId: 'ringCanvas',
         ctx: ctx,
         type: 'ring',
@@ -198,6 +221,7 @@ Page({
   // ===== 折线图（完全重绘方式） =====
   drawLine() {
     try {
+      if (!this.data.hasHeartData) return;
       this.lineChart = null;
 
       const { timeType, chartWidth, lineHeight, weekHeartData, monthHeartData, weekX, monthX } = this.data;
@@ -211,7 +235,7 @@ Page({
 
       const ctx = wx.createCanvasContext('lineCanvas');
 
-      this.lineChart = new wxCharts({
+      this.lineChart = new (wxCharts as any)({
         canvasId: 'lineCanvas',
         ctx: ctx,
         type: 'line',

@@ -1,3 +1,4 @@
+<calendar-fab/>
 <fab-pill/>
 <view class="wrap">
   <!-- 页面主标题 -->
@@ -45,7 +46,7 @@
   <!-- 本周服药完成率环形图 -->
   <view class="chart-card">
     <view class="section-title">本周服药完成率 {{takeRate}}%</view>
-    <canvas 
+    <canvas
       canvas-id="ringCanvas" 
       class="ring-canvas"
       style="width: {{chartWidth}}px; height: {{ringHeight}}px;"
@@ -63,12 +64,13 @@
         <text class="tab {{timeType==='month'?'active':''}}" data-type="month" bindtap="switchTimeTab">月</text>
       </view>
     </view>
-    <canvas 
+    <canvas hidden="{{!hasHeartData}}"
       canvas-id="lineCanvas" 
       class="line-canvas"
       style="width: {{chartWidth}}px; height: {{lineHeight}}px;"
     ></canvas>
-    <view class="tip">单位：次/分钟(bpm)</view>
+    <view wx:if="{{hasHeartData}}" class="tip">单位：次/分钟（bpm）</view>
+    <view wx:else class="tip">暂无心率数据，点击上方“心率”录入</view>
   </view>
 
   <view class="bottom-space"></view>

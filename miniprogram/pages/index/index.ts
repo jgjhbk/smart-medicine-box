@@ -28,6 +28,7 @@ Page({
     medicines: [] as MedicineItem[],
     hasGuardian: false,
     guardianList: [] as GuardianItem[],
+    lastPromptSignature: "",
     pageStatus: 'loading' as 'loading' | 'noLogin' | 'noGuardian' | 'noMedicine' | 'normal'
   },
 
@@ -81,6 +82,10 @@ Page({
     const guardianList = app.getGuardianList();
     const hasGuardian = guardianList.length > 0;
     this.setData({ guardianList, hasGuardian });
+    if (!hasGuardian) {
+      this.setData({ medicines: [], pageStatus: "noGuardian" });
+      return;
+    }
 
     // 实时获取药品列表，修复之前读取旧data变量bug
     const medicines = app.getCurrentMedicineList();
@@ -102,7 +107,9 @@ Page({
       unReadAlertNum: unReadCount
     });
 
-    if (unReadCount > 0) {
+    const signature = unReadList.map(item => item.id).sort().join(",");
+    if (unReadCount > 0 && signature !== this.data.lastPromptSignature) {
+      this.setData({ lastPromptSignature: signature });
       wx.showModal({
         title: "用药预警提醒",
         content: `您当前有${unReadCount}条未处理用药预警，请前往【我的】页面查看完整详情并处理。`,

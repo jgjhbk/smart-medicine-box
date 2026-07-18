@@ -104,7 +104,7 @@ Page({
   doDelete() {
     const app = getApp();
     // 过滤删除项，移除临时isActive字段再存储
-    const list = [...this.data.guardList].filter(item => item.id !== this.data.delTargetId)
+    const list = this.data.guardList.slice().filter(item => item.id !== this.data.delTargetId)
     const saveList = list.map(({isActive, ...rest}) => rest);
     
     // 更新全局监护列表
