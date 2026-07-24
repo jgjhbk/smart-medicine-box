@@ -28,3 +28,5 @@ project.private.config.json
 server-backend-v2/.env
 *.pem
 *.key
+# Local design document
+第三章_功能设计.docx
