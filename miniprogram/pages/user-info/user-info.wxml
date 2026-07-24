@@ -1,4 +1,6 @@
+<medicine-reminder id="medicineReminder"/>
 <view class="container">
+  <form bindsubmit="saveUserInfo">
   <view class="form-card">
     <!-- 头像 -->
     <view class="form-row">
@@ -15,6 +17,7 @@
       <input 
         class="nick-input" 
         type="nickname"
+        name="nickName"
         value="{{nickName}}" 
         bindinput="onNickInput" 
         placeholder="点击选择或输入微信昵称"
@@ -54,24 +57,12 @@
       </picker>
     </view>
 
-    <!-- 身体状况多行输入 -->
-    <view class="form-row textarea-row">
-      <text class="label">身体状况</text>
-      <textarea 
-        class="health-textarea" 
-        value="{{healthDesc}}" 
-        bindinput="onHealthInput" 
-        placeholder="如高血压、糖尿病、过敏史等（选填）" 
-        auto-height
-        maxlength="200"
-      />
-      <text class="char-count">{{healthDesc.length}}/200</text>
-    </view>
   </view>
 
   <!-- 按钮组 -->
   <view class="btn-group">
     <button bindtap="cancelEdit" class="btn-cancel">取消</button>
-    <button bindtap="saveUserInfo" class="btn-save">保存</button>
+    <button form-type="submit" class="btn-save">保存</button>
   </view>
+  </form>
 </view>

@@ -145,14 +145,16 @@ page {
 .card-bottom {
   display: flex;
   flex-direction: column;
-  gap: 10rpx;
+  gap: 0;
   width: 100%;
   box-sizing: border-box;
 }
 
 .dose-txt,
+.administration-txt,
 .cycle-txt {
   font-size: 26rpx;
+  line-height: 40rpx;
   color: #666;
   word-break: break-all;
 }

@@ -1,3 +1,4 @@
+<medicine-reminder id="medicineReminder"/>
 <view class="page-wrap">
   <!-- 页面标题 -->
   <view class="section-title">

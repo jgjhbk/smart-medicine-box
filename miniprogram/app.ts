@@ -1,5 +1,6 @@
 import { isNeedTakeToday } from "./utils/medicine-filter";
 import { syncDailyMedicineRecords } from "./utils/alert-data";
+import { getServerUserData, saveServerUserData, serverWechatLogin } from "./utils/api-client";
 
 function createEmptyUserStorage() {
   return {
@@ -8,7 +9,14 @@ function createEmptyUserStorage() {
     medicineList: [] as MedicineData[],
     takeRecordList: [] as TakeRecordData[],
     takeCount: { total: 0, finish: 0 },
-    healthList: [] as any[]
+    healthList: [] as any[],
+    notificationSettings: {
+      medicine: false,
+      miss: false,
+      expiry: false,
+      stock: false,
+      fall: false
+    }
   };
 }
 
@@ -39,6 +47,8 @@ App({
         name: string;
         takeTime: string;
         dose: string;
+        dosageForm?: "片" | "胶囊" | "糖浆" | "散";
+        administrationRoute?: "口服" | "含服" | "吸入" | "外用" | "滴眼" | "滴耳" | "静脉注射";
         cycle: string;
         weekDays: number[]; // 服药星期数组 [2,4]周二周四
         period: "morning" | "noon" | "night";
@@ -59,18 +69,24 @@ App({
         dose: string;
       }>,
       takeCount: { total: 0, finish: 0 },
-      healthList: [] as any[]
+      healthList: [] as any[],
+      notificationSettings: {
+        medicine: false,
+        miss: false,
+        expiry: false,
+        stock: false,
+        fall: false
+      }
     }
   },
   cloudSaveTimer: null as any,
+  medicineReminderTimer: null as any,
+  medicineReminderModalVisible: false,
 
   onLaunch() {
-    if (wx.cloud) {
-      // 使用当前小程序在开发者工具中选定的默认云环境，避免 AppID 切换后引用旧环境。
-      wx.cloud.init({ traceUser: true });
-    } else {
-      console.error("当前基础库不支持微信云开发");
-    }
+    wx.cloud.init({
+      traceUser: true
+    });
     this.refreshLoginState();
     if (this.globalData.isLogin) {
       syncDailyMedicineRecords(this);
@@ -78,6 +94,73 @@ App({
     }
   },
 
+  onShow() {
+    this.startForegroundMedicineReminder();
+    if (this.globalData.isLogin) {
+      this.loadUserDataFromCloud()
+        .then(() => this.checkForegroundMedicineReminder())
+        .catch(error => console.error("设备数据云端刷新失败", error));
+    }
+  },
+
+  onHide() {
+    this.stopForegroundMedicineReminder();
+  },
+
+  startForegroundMedicineReminder() {
+    this.stopForegroundMedicineReminder();
+    this.checkForegroundMedicineReminder();
+    this.medicineReminderTimer = setInterval(() => {
+      this.checkForegroundMedicineReminder();
+    }, 10000);
+  },
+
+  stopForegroundMedicineReminder() {
+    if (!this.medicineReminderTimer) return;
+    clearInterval(this.medicineReminderTimer);
+    this.medicineReminderTimer = null;
+  },
+
+  checkForegroundMedicineReminder() {
+    if (this.medicineReminderModalVisible) return;
+    if (!this.globalData.isLogin || !this.getCurrentGuardId()) return;
+
+    const now = new Date();
+    const nowMinute = now.getHours() * 60 + now.getMinutes();
+    const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    const candidates = this.getCurrentMedicineList().filter(item => {
+      const [hour, minute] = String(item.takeTime || "").split(":").map(Number);
+      const takeMinute = hour * 60 + minute;
+      const minutesUntil = takeMinute - nowMinute;
+      if (item.finished || !Number.isFinite(takeMinute) || minutesUntil < 0 || minutesUntil > 5) return false;
+      const reminderKey = `foregroundMedicineReminder_${dateKey}_${item.guardId}_${item.id}_${item.takeTime}`;
+      return wx.getStorageSync(reminderKey) !== true;
+    });
+    if (!candidates.length) return;
+
+    const firstTakeTime = candidates.map(item => item.takeTime).sort()[0];
+    const dueMedicines = candidates.filter(item => item.takeTime === firstTakeTime);
+    const pages = getCurrentPages();
+    const currentPage = pages[pages.length - 1] as any;
+    const reminder = currentPage && currentPage.selectComponent
+      ? currentPage.selectComponent("#medicineReminder")
+      : null;
+    if (!reminder || typeof reminder.showReminder !== "function") {
+      setTimeout(() => this.checkForegroundMedicineReminder(), 300);
+      return;
+    }
+
+    dueMedicines.forEach(item => {
+      const reminderKey = `foregroundMedicineReminder_${dateKey}_${item.guardId}_${item.id}_${item.takeTime}`;
+      wx.setStorageSync(reminderKey, true);
+    });
+    this.medicineReminderModalVisible = true;
+    wx.vibrateLong({ fail: error => console.warn("服药提醒震动失败", error) });
+
+    const [takeHour, takeMinute] = String(firstTakeTime).split(":").map(Number);
+    const minutesUntil = Math.max(0, takeHour * 60 + takeMinute - nowMinute);
+    reminder.showReminder({ medicines: dueMedicines, takeTime: firstTakeTime, minutesUntil });
+  },
   refreshLoginState() {
     try {
       const storageUser = wx.getStorageSync("userInfo");
@@ -121,13 +204,9 @@ App({
   },
 
   async loginWithWechat() {
-    if (!wx.cloud) throw new Error("当前基础库不支持微信云开发");
     const oldUser = wx.getStorageSync("userInfo") || {};
     const legacyData = oldUser.openid && wx.getStorageSync(`userData_${oldUser.openid}`);
-    const loginResult = await wx.cloud.callFunction({ name: "login" });
-    const loginData = loginResult.result as { openid?: string };
-    if (!loginData || !loginData.openid) throw new Error("云函数未返回 OpenID");
-
+    const loginData = await serverWechatLogin();
     const openid = loginData.openid;
     this.globalData.userInfo = {
       avatarUrl: "",
@@ -138,11 +217,13 @@ App({
       birthday: "",
       healthDesc: ""
     };
-    const cloudResult = await wx.cloud.callFunction({ name: "userData", data: { action: "get" } });
-    const cloudPayload = cloudResult.result as { found?: boolean; data?: { userStorage?: IAppOption["globalData"]["userStorage"]; userInfo?: Partial<IAppOption["globalData"]["userInfo"]> } };
-    if (cloudPayload.found && cloudPayload.data) {
-      this.globalData.userStorage = { ...createEmptyUserStorage(), ...(cloudPayload.data.userStorage || {}) };
-      this.globalData.userInfo = { ...this.globalData.userInfo, ...(cloudPayload.data.userInfo || {}), openid, authMode: "wechat" };
+    const serverPayload = await getServerUserData();
+    const serverHasData = Boolean(serverPayload.userStorage && (
+      serverPayload.userStorage.guardPatientList.length || serverPayload.userStorage.medicineList.length
+    ));
+    if (serverHasData) {
+      this.globalData.userStorage = { ...createEmptyUserStorage(), ...(serverPayload.userStorage || {}) };
+      this.globalData.userInfo = { ...this.globalData.userInfo, ...(serverPayload.userInfo || {}), openid, authMode: "wechat" };
     } else {
       this.globalData.userStorage = legacyData
         ? { ...createEmptyUserStorage(), ...legacyData }
@@ -156,7 +237,7 @@ App({
     syncDailyMedicineRecords(this);
     this.persistLocalUserData();
     await this.saveUserDataToCloud();
-    return { migrated: Boolean(!cloudPayload.found && legacyData) };
+    return { migrated: Boolean(!serverHasData && legacyData) };
   },
 
   loadUserData(openid: string) {
@@ -190,26 +271,17 @@ App({
   },
 
   async loadUserDataFromCloud() {
-    if (!this.globalData.isLogin || !wx.cloud) return;
-    const result = await wx.cloud.callFunction({ name: "userData", data: { action: "get" } });
-    const payload = result.result as { found?: boolean; data?: { userStorage?: IAppOption["globalData"]["userStorage"]; userInfo?: Partial<IAppOption["globalData"]["userInfo"]> } };
-    if (!payload.found || !payload.data) return;
-    this.globalData.userStorage = { ...createEmptyUserStorage(), ...(payload.data.userStorage || {}) };
-    this.globalData.userInfo = { ...this.globalData.userInfo, ...(payload.data.userInfo || {}), openid: this.globalData.userInfo.openid, authMode: "wechat" };
+    if (!this.globalData.isLogin || !wx.getStorageSync("serverApiToken")) return;
+    const payload = await getServerUserData();
+    this.globalData.userStorage = { ...createEmptyUserStorage(), ...(payload.userStorage || {}) };
+    this.globalData.userInfo = { ...this.globalData.userInfo, ...(payload.userInfo || {}), openid: this.globalData.userInfo.openid, authMode: "wechat" };
     syncDailyMedicineRecords(this);
     this.persistLocalUserData();
   },
 
   async saveUserDataToCloud() {
-    if (!wx.cloud || !this.globalData.isLogin) return;
-    await wx.cloud.callFunction({
-      name: "userData",
-      data: {
-        action: "save",
-        userStorage: this.globalData.userStorage,
-        userInfo: this.globalData.userInfo
-      }
-    });
+    if (!this.globalData.isLogin || !wx.getStorageSync("serverApiToken")) return;
+    await saveServerUserData(this.globalData.userInfo, this.globalData.userStorage);
   },
 
   checkGuardianExist(): boolean {

@@ -15,6 +15,8 @@ type MedicineData = {
   name: string;
   takeTime: string;
   dose: string;
+  dosageForm?: "片" | "胶囊" | "糖浆" | "散";
+  administrationRoute?: "口服" | "含服" | "吸入" | "外用" | "滴眼" | "滴耳" | "静脉注射";
   cycle: string;
   weekDays: number[];
   period: "morning" | "noon" | "night";
@@ -33,6 +35,23 @@ type TakeRecordData = {
   status: "done" | "miss";
   name: string;
   dose: string;
+  source?: "manual" | "device";
+  deviceId?: string;
+  slotIndex?: number;
+};
+
+type NotificationSettings = {
+  medicine: boolean;
+  miss: boolean;
+  expiry: boolean;
+  stock: boolean;
+  fall: boolean;
+  updatedAt?: string;
+  medicineGrantedAt?: string;
+  missGrantedAt?: string;
+  expiryGrantedAt?: string;
+  stockGrantedAt?: string;
+  fallGrantedAt?: string;
 };
 
 interface IAppOption {
@@ -55,9 +74,12 @@ interface IAppOption {
       takeRecordList: TakeRecordData[];
       takeCount: { total: number; finish: number };
       healthList: any[];
+      notificationSettings: NotificationSettings;
     };
   };
   cloudSaveTimer: any;
+  medicineReminderTimer: any;
+  medicineReminderModalVisible: boolean;
   refreshLoginState(): void;
   setUserInfo(info: Partial<{ avatarUrl: string; nickName: string; openid: string }>): void;
   loginWithWechat(): Promise<{ migrated: boolean }>;
@@ -71,4 +93,7 @@ interface IAppOption {
   getCurrentGuardId(): number;
   getGuardianList(): GuardPatientData[];
   getCurrentMedicineList(): MedicineData[];
+  startForegroundMedicineReminder(): void;
+  stopForegroundMedicineReminder(): void;
+  checkForegroundMedicineReminder(): void;
 }

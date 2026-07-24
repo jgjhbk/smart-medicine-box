@@ -20,8 +20,10 @@ Page({
     takeTotal: 0,
     takeFinish: 0,
     takeRate: 0,
-    dangerCount: 0,
-    warnCount: 0,
+    expiryCount: 0,
+    stockCount: 0,
+    missCount: 0,
+    alertTotal: 0,
     weekHeartData: [] as number[],
     monthHeartData: [] as number[],
     weekX: [] as string[],
@@ -105,17 +107,31 @@ Page({
   loadHealthData() {
     const app = getApp<IAppOption>();
     const guardId = app.getCurrentGuardId();
-    const healthList = getGuardHealthList(app.globalData.userStorage.healthList || [], guardId);
-    const heart = healthList.find(item => item.key === "heart" && item.value !== "--");
-    const heartValue = heart ? Number(heart.value) : NaN;
-    const hasHeartData = Number.isFinite(heartValue);
+    const allHealthItems = (app.globalData.userStorage.healthList || []) as HealthItem[];
+    const healthList = getGuardHealthList(allHealthItems, guardId);
+    const today = new Date();
+    const dayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const weekStart = new Date(dayStart.getFullYear(), dayStart.getMonth(), dayStart.getDate() - 6);
+    const monthStart = new Date(dayStart.getFullYear(), dayStart.getMonth(), dayStart.getDate() - 29);
+    const heartHistory = allHealthItems
+      .filter(item => item.guardId === guardId && item.key === "heart" && Number.isFinite(Number(item.value)))
+      .map(item => ({
+        value: Number(item.value),
+        date: new Date(`${item.updateDate}T00:00:00`),
+        label: item.updateDate.slice(5).replace("-", "/")
+      }))
+      .filter(item => !Number.isNaN(item.date.getTime()) && item.date <= dayStart)
+      .sort((a, b) => a.date.getTime() - b.date.getTime());
+    const weekHistory = heartHistory.filter(item => item.date >= weekStart);
+    const monthHistory = heartHistory.filter(item => item.date >= monthStart);
+    const hasHeartData = heartHistory.length > 0;
     this.setData({
       healthList,
       hasHeartData,
-      weekHeartData: hasHeartData ? [heartValue] : [],
-      monthHeartData: hasHeartData ? [heartValue] : [],
-      weekX: hasHeartData ? ["最近"] : [],
-      monthX: hasHeartData ? ["最近"] : []
+      weekHeartData: weekHistory.map(item => item.value),
+      monthHeartData: monthHistory.map(item => item.value),
+      weekX: weekHistory.map(item => item.label),
+      monthX: monthHistory.map(item => item.label)
     });
   },
 
@@ -154,9 +170,12 @@ Page({
 
   countAlert() {
     const list = getAlertList().filter(i => !i.read);
-    const danger = list.filter(i => i.level === "danger").length;
-    const warn = list.filter(i => i.level === "warn").length;
-    this.setData({ dangerCount: danger, warnCount: warn });
+    this.setData({
+      expiryCount: list.filter(item => item.category === "expiry").length,
+      stockCount: list.filter(item => item.category === "stock").length,
+      missCount: list.filter(item => !item.category || item.category === "miss").length,
+      alertTotal: list.length
+    });
   },
 
   switchTimeTab(e: any) {
@@ -227,8 +246,18 @@ Page({
       const { timeType, chartWidth, lineHeight, weekHeartData, monthHeartData, weekX, monthX } = this.data;
 
       const isWeek = timeType === 'week';
-      const data = isWeek ? weekHeartData : monthHeartData;
-      const xAxis = isWeek ? weekX : monthX;
+      let data = isWeek ? weekHeartData : monthHeartData;
+      let xAxis = isWeek ? weekX : monthX;
+
+      // 月视图从近30天记录中等距展示10天，并始终包含最早和最新日期。
+      // 原始每日记录仍完整保留，只降低图上的展示密度。
+      if (!isWeek && data.length > 10) {
+        const sampleIndexes = Array.from({ length: 10 }, (_, index) =>
+          Math.round(index * (data.length - 1) / 9)
+        );
+        data = sampleIndexes.map(index => data[index]);
+        xAxis = sampleIndexes.map(index => xAxis[index]);
+      }
 
       const width = chartWidth || 320;
       const height = Math.max(lineHeight, 200);
@@ -240,22 +269,24 @@ Page({
         ctx: ctx,
         type: 'line',
         categories: xAxis,
-        series: [
+         series: [
           {
             name: '心率(bpm)',
             data: data,
             color: '#3677ff'
           }
         ],
-        width: width,
-        height: height,
-        yAxis: {
+         width: width,
+         height: height,
+         dataLabel: true,
+         dataPointShape: true,
+         yAxis: {
           min: 60,
           max: 110
         },
-        xAxis: {
-          labelCount: isWeek ? 7 : 7
-        },
+         xAxis: {
+           labelCount: 7
+         },
         animation: true,
         delay: 100
       });

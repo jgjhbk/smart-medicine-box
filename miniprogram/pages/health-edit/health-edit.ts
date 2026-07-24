@@ -65,7 +65,10 @@ Page({
       icon: definition.icon,
       key: type as HealthKey
     }
-    const index = healthList.findIndex(i => i.guardId === guardId && i.key === type);
+    // 同一指标每天保留一个数据点：当天重复录入覆盖当天值，跨日期则追加历史。
+    const index = healthList.findIndex(i =>
+      i.guardId === guardId && i.key === type && i.updateDate === today
+    );
     if (index > -1) {
       healthList[index] = newItem;
     } else {

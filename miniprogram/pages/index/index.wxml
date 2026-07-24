@@ -1,3 +1,5 @@
+<medicine-reminder id="medicineReminder"/>
+<ai-fab/>
 <fab-pill/>
 <calendar-fab/>
 <!-- 顶部时间卡片 渐变背景 -->
@@ -36,7 +38,7 @@
       <view class="time-tag {{item.period}}">{{item.takeTime}}</view>
     </view>
     <view class="card-bottom">
-      <text class="dose-txt">服用剂量：{{item.dose}}</text>
+      <text class="dose-txt">服用方式：{{item.dose}}{{item.dosageForm || ''}}{{item.administrationRoute ? '  ' + item.administrationRoute : ''}}</text>
       <text class="cycle-txt">周期：{{item.cycle}}</text>
     </view>
   </view>

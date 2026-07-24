@@ -4,6 +4,7 @@ type RecordItem = {
   guardId: number;
   name: string;
   time: string;
+  source: "manual" | "device";
 };
 
 type MedicineItem = {
@@ -17,6 +18,7 @@ type MedicineItem = {
   finished: boolean;
   expiryDate?: string;
   stock?: number;
+  autoManaged?: boolean;
 };
 
 Page({
@@ -37,13 +39,24 @@ Page({
       this.updateTime();
     }, 1000);
     this.setData({ timer });
-    this.loadData();
+    this.refreshData();
   },
 
   onShow() {
     this.updateTime();
+    this.refreshData();
+  },
+
+  async refreshData() {
+    const app = getApp<IAppOption>();
+    try {
+      await app.loadUserDataFromCloud();
+    } catch (error) {
+      console.warn("刷新云端用药数据失败，继续使用本地缓存", error);
+    }
     this.loadData();
   },
+
 
   onUnload() {
     if (this.data.timer) {
@@ -112,7 +125,8 @@ Page({
     const simpleRecord: RecordItem[] = todayRecords.map(r => ({
       guardId: r.guardId,
       name: r.name,
-      time: r.finishTime || ""
+      time: r.finishTime || "",
+      source: r.source === "device" ? "device" : "manual"
     }));
 
     this.setData({
@@ -176,7 +190,8 @@ Page({
         finishTime: fullTime,
         status: "done" as const,
         name: targetItem.name,
-        dose: targetItem.dose
+        dose: targetItem.dose,
+        source: "manual" as const
       };
       storage.takeRecordList.unshift(newHistoryItem);
     }
@@ -187,7 +202,7 @@ Page({
 
     app.globalData.userStorage = storage;
     app.saveUserData();
-    removeMedAlert(targetItem.name);
+    removeMedAlert(targetItem.id);
     this.loadData();
     wx.showToast({ title: '打卡成功', icon: 'success' });
   },

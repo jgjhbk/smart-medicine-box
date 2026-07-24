@@ -1,0 +1,9 @@
+{
+  "name": "deviceControl",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "mqtt": "^5.14.1",
+    "wx-server-sdk": "latest"
+  }
+}

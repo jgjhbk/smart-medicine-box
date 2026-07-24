@@ -1,0 +1,36 @@
+<medicine-reminder id="medicineReminder"/>
+<view class="page">
+  <view class="status-card {{bound ? 'bound' : ''}}">
+    <view class="status-title">{{bound ? '药箱已绑定' : '绑定智能药箱'}}</view>
+    <view class="status-desc">已配置药槽由硬件自动打卡，未配置药槽的药品在小程序手动打卡。</view>
+  </view>
+
+  <view class="form-card">
+    <view class="label">设备编号</view>
+    <view class="device-input-row">
+      <input class="input device-input" value="{{deviceId}}" bindinput="inputDeviceId" placeholder="例如 med-device-001" />
+      <button class="scan-btn" bindtap="scanDevice">扫码</button>
+    </view>
+    <view class="scan-tip">扫描药箱上的二维码，可自动填写设备编号</view>
+
+    <view class="label">使用药箱的监护对象</view>
+    <picker mode="selector" range="{{guardianNames}}" value="{{guardianIndex}}" bindchange="changeGuardian">
+      <view class="picker-value">{{guardianNames[guardianIndex] || '请选择监护对象'}} ›</view>
+    </picker>
+  </view>
+
+  <view class="slot-title">10个药槽配置</view>
+  <view class="slot-tip">每种药最多配置一个药槽，未放入药箱的药品无需选择。</view>
+  <view class="slot-list">
+    <view class="slot-row" wx:for="{{slots}}" wx:key="slotIndex">
+      <view class="slot-number">{{item.slotIndex}}</view>
+      <view class="slot-name">药槽{{item.slotIndex}}</view>
+      <picker class="slot-picker" mode="selector" range="{{medicineNames}}" value="{{item.pickerIndex}}" data-slot="{{item.slotIndex}}" bindchange="changeSlot">
+        <view class="slot-value {{item.medicineId ? 'selected' : ''}}">{{medicineNames[item.pickerIndex]}} ›</view>
+      </picker>
+    </view>
+  </view>
+
+  <button class="save-btn" loading="{{saving}}" disabled="{{saving || loading}}" bindtap="saveBinding">{{bound ? '保存药槽配置' : '确认绑定'}}</button>
+  <button wx:if="{{bound}}" class="unbind-btn" loading="{{unbinding}}" disabled="{{saving || unbinding}}" bindtap="unbindDevice">取消绑定</button>
+</view>

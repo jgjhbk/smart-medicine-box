@@ -1,3 +1,4 @@
+<medicine-reminder id="medicineReminder"/>
 <view class="container">
   <view class="form-card">
     <view class="form-row">

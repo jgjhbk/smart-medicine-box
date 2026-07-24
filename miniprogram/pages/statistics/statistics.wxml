@@ -1,3 +1,4 @@
+<medicine-reminder id="medicineReminder"/>
 <view class="page-wrap">
   <!-- 年月切换 -->
   <view class="month-bar">
@@ -39,7 +40,7 @@
         <view class="circle {{item.status}}"></view>
         <view class="timeline-content">
           <text class="plan-time">{{item.planTime}} · {{item.name}}</text>
-          <text class="dose-txt">{{item.dose}}</text>
+          <text class="dose-txt">{{item.usageText}}</text>
           <text wx:if="{{item.status === 'done'}}" class="finish-txt">实际打卡：{{item.finishTime}}</text>
           <text wx:if="{{item.status === 'miss'}}" class="miss-txt">当日漏服，未按时服用</text>
           <text wx:if="{{item.status === 'pending'}}" class="pending-txt">今日待服用</text>

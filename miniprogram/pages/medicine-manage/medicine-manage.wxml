@@ -1,3 +1,4 @@
+<medicine-reminder id="medicineReminder"/>
 <wxs module="util">
   function hasValue(arr, val) {
     if (!arr || arr.length === 0) return false;
@@ -32,7 +33,7 @@
       >
         <view class="med-info" catchtap="tapItem" data-id="{{item.id}}">
           <text class="med-name">{{item.name}}</text>
-          <text class="med-dose">{{item.dose}} · {{item.takeTime}} {{item.period==='morning'?'早':item.period==='noon'?'午':'晚'}}</text>
+          <text class="med-dose">{{item.dose}}{{item.dosageForm ? ' · ' + item.dosageForm : ''}}{{item.administrationRoute ? ' · ' + item.administrationRoute : ''}} · {{item.takeTime}} {{item.period==='morning'?'早':item.period==='noon'?'午':'晚'}}</text>
           <text class="med-dose">库存：{{item.stock === undefined ? '未填写' : item.stock}} · 有效期：{{item.expiryDate || '未填写'}}</text>
         </view>
         <view class="btn-group">
@@ -47,25 +48,93 @@
 
   <view wx:if="{{showEditPopup}}" class="popup-mask" catchtap="closePopup">
     <view class="popup-box" catchtap="noop">
-      <view class="pop-title">{{editId===null?'新增药品':'编辑药品'}}</view>
-      
-      <input class="inp" placeholder="药品名称" value="{{formName}}" bindinput="inputName"/>
-      <input class="inp" placeholder="服用时间 例:07:30" value="{{formTakeTime}}" bindinput="inputTime"/>
-      <input class="inp" placeholder="剂量 例:1粒" value="{{formDose}}" bindinput="inputDose"/>
-      <input class="inp" placeholder="服用周期说明 例：每天一次" value="{{formCycle}}" bindinput="inputCycle"/>
-      <input class="inp" type="digit" placeholder="当前库存数量 例：30" value="{{formStock}}" bindinput="inputStock"/>
-      <picker mode="date" value="{{formExpiryDate}}" bindchange="changeExpiryDate">
-        <view class="picker-txt">有效期：{{formExpiryDate || '请选择药品有效期'}}</view>
-      </picker>
-      
-      <!-- 服药星期 - 改用wxs函数判断，解决空数组全亮BUG -->
+      <view class="pop-header">
+        <view class="pop-title">{{editId===null?'新增药品':'编辑药品'}}</view>
+        <view class="pop-subtitle">完善用药信息，系统将按计划生成提醒</view>
+      </view>
+
+      <view class="form-field">
+        <text class="field-label">药品名称</text>
+        <input class="inp" placeholder="例如：阿司匹林肠溶片" value="{{formName}}" bindinput="inputName"/>
+      </view>
+
+      <view class="form-row">
+        <view class="form-field half-field">
+          <text class="field-label">服用时间</text>
+          <input class="inp" placeholder="例如 07:30" value="{{formTakeTime}}" bindinput="inputTime"/>
+        </view>
+        <view class="form-field half-field">
+          <text class="field-label">药物剂量</text>
+          <picker value="{{formDoseIndex}}" range="{{doseOptions}}" bindchange="changeDose">
+            <view class="picker-txt has-value">
+              <text>{{doseOptions[formDoseIndex]}}</text>
+              <text class="picker-arrow">›</text>
+            </view>
+          </picker>
+        </view>
+      </view>
+
+      <view class="form-row">
+        <picker
+          class="half-field"
+          value="{{formDosageFormIndex}}"
+          range="{{dosageFormOptions}}"
+          bindchange="changeDosageForm"
+        >
+          <view class="form-field">
+            <text class="field-label">服用方式</text>
+            <view class="picker-txt has-value">
+              <text>{{dosageFormOptions[formDosageFormIndex]}}</text>
+              <text class="picker-arrow">›</text>
+            </view>
+          </view>
+        </picker>
+        <picker
+          class="half-field"
+          value="{{formAdministrationRouteIndex}}"
+          range="{{administrationRouteOptions}}"
+          bindchange="changeAdministrationRoute"
+        >
+          <view class="form-field">
+            <text class="field-label">药物剂型</text>
+            <view class="picker-txt has-value">
+              <text>{{administrationRouteOptions[formAdministrationRouteIndex]}}</text>
+              <text class="picker-arrow">›</text>
+            </view>
+          </view>
+        </picker>
+      </view>
+
+      <view class="form-field">
+        <text class="field-label">服用周期</text>
+        <input class="inp" placeholder="例如：每天一次" value="{{formCycle}}" bindinput="inputCycle"/>
+      </view>
+
+      <view class="form-field">
+        <text class="field-label">当前库存</text>
+        <input class="inp" type="digit" placeholder="请输入药品数量，例如 30" value="{{formStock}}" bindinput="inputStock"/>
+      </view>
+
+      <view class="form-field">
+        <text class="field-label">药品有效期</text>
+        <picker mode="date" value="{{formExpiryDate}}" bindchange="changeExpiryDate">
+          <view class="picker-txt {{formExpiryDate ? 'has-value' : ''}}">
+            <text>{{formExpiryDate || '请选择有效日期'}}</text>
+            <text class="picker-arrow">›</text>
+          </view>
+        </picker>
+      </view>
+
       <view class="week-box">
-        <text class="week-label"> 选择服药日 <text style="color:#f53f3f;font-size:22rpx;">（至少选1天）</text></text>
+        <view class="week-title-row">
+          <text class="week-label">选择服药日</text>
+          <text class="week-tip">至少选择1天</text>
+        </view>
         <view class="week-grid">
-          <view 
-            wx:for="{{weekOptions}}" 
-            wx:key="value" 
-            bindtap="clickWeek" 
+          <view
+            wx:for="{{weekOptions}}"
+            wx:key="value"
+            bindtap="clickWeek"
             data-val="{{item.value}}"
             class="week-item {{util.hasValue(formWeekDays, item.value) ? 'active' : ''}}"
           >
@@ -74,14 +143,20 @@
         </view>
       </view>
 
-      <picker 
-        value="{{formPeriod === 'morning' ? 0 : formPeriod === 'noon' ? 1 : 2}}" 
-        bindchange="changePeriod" 
+      <picker
+        value="{{formPeriod === 'morning' ? 0 : formPeriod === 'noon' ? 1 : 2}}"
+        bindchange="changePeriod"
         range="{{['早上', '中午', '晚上']}}"
       >
-        <view class="picker-txt">时段：{{formPeriod==='morning'?'早上':formPeriod==='noon'?'中午':'晚上'}}</view>
+        <view class="form-field period-field">
+          <text class="field-label">服药时段</text>
+          <view class="picker-txt has-value">
+            <text>{{formPeriod==='morning'?'早上':formPeriod==='noon'?'中午':'晚上'}}</text>
+            <text class="picker-arrow">›</text>
+          </view>
+        </view>
       </picker>
-      
+
       <view class="pop-btns">
         <button bindtap="closePopup" class="cancel-btn">取消</button>
         <button bindtap="saveMedicine" class="save-btn">保存</button>

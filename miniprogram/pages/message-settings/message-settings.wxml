@@ -1,0 +1,30 @@
+<medicine-reminder id="medicineReminder"/>
+<view class="page-wrap">
+  <view class="intro-card">
+    <view class="intro-title">微信消息提醒</view>
+    <view class="intro-text">每种消息单独订阅下一次，发送后对应授权会被使用，需要再次续订。</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="loading">正在读取提醒状态…</view>
+  <view wx:else class="setting-list">
+    <view class="message-card" wx:for="{{items}}" wx:key="kind">
+      <view class="message-head">
+        <view class="message-copy">
+          <view class="message-title">{{item.title}}</view>
+          <view class="message-desc">{{item.desc}}</view>
+        </view>
+        <view class="status-tag {{item.status}}">{{item.statusText}}</view>
+      </view>
+      <view class="send-rule">{{item.rule}}</view>
+      <button
+        class="item-subscribe-btn {{item.status}}"
+        data-kind="{{item.kind}}"
+        loading="{{subscribingKind === item.kind}}"
+        disabled="{{subscribingKind !== ''}}"
+        bindtap="subscribeOne"
+      >{{item.buttonText}}</button>
+    </view>
+  </view>
+
+  <view class="notice-tip">订阅授权只能由用户主动点击。发送测试消息也会消耗一次授权，因此本页面不提供测试按钮。</view>
+</view>

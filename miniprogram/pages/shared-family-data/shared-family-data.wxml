@@ -1,0 +1,40 @@
+<medicine-reminder id="medicineReminder"/>
+<view class="page">
+  <view wx:if="{{loading}}" class="empty">正在加载共享数据…</view>
+  <block wx:else>
+    <view class="hero">
+      <view class="hero-name">{{guardName}}</view>
+      <view class="hero-tip">家庭共享只读数据</view>
+    </view>
+
+    <view class="title">健康指标</view>
+    <view class="grid">
+      <view wx:for="{{health}}" wx:key="label" class="metric">
+        <view class="metric-label">{{item.label || '健康数据'}}</view>
+        <view class="metric-value">{{item.value || '--'}} <text>{{item.unit}}</text></view>
+        <view class="metric-date">{{item.updateDate}}</view>
+      </view>
+      <view wx:if="{{!health.length}}" class="empty card">暂无健康数据</view>
+    </view>
+
+    <view class="title">用药计划</view>
+    <view wx:for="{{medicines}}" wx:key="id" class="row card">
+      <view>
+        <view class="name">{{item.name}}</view>
+        <view class="sub">{{item.takeTime}} · {{item.dose}} · {{item.cycle}}</view>
+      </view>
+      <view class="stock">库存 {{item.stock === undefined ? '--' : item.stock}}</view>
+    </view>
+    <view wx:if="{{!medicines.length}}" class="empty card">暂无用药计划</view>
+
+    <view class="title">近期服药记录</view>
+    <view wx:for="{{records}}" wx:key="recordId" class="row card">
+      <view>
+        <view class="name">{{item.name}}</view>
+        <view class="sub">{{item.date}} {{item.finishTime || item.planTime}}</view>
+      </view>
+      <view class="status {{item.status}}">{{item.status === 'done' ? '已服药' : '未服药'}}</view>
+    </view>
+    <view wx:if="{{!records.length}}" class="empty card">暂无服药记录</view>
+  </block>
+</view>

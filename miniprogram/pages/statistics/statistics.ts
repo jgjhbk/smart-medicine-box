@@ -10,7 +10,16 @@ type RecordItem = {
   status: "done" | "miss" | "pending";
   name: string;
   dose: string;
+  usageText: string;
 };
+
+function formatUsage(dose: string, medicine?: MedicineData) {
+  const dosageForm = medicine?.dosageForm || "";
+  const administrationRoute = medicine?.administrationRoute || "";
+  const numericDose = dose.match(/\d+(?:\.\d+)?/)?.[0] || dose;
+  const quantity = dosageForm ? `${numericDose}${dosageForm}` : dose;
+  return [quantity, administrationRoute].filter(Boolean).join(" ");
+}
 
 Page({
   data: {
@@ -51,7 +60,15 @@ Page({
     syncDailyMedicineRecords();
     const storage = getApp<IAppOption>().globalData.userStorage;
     const gid = storage.currentGuardId;
-    const list = storage.takeRecordList.filter(r => r.guardId === gid);
+    const list: RecordItem[] = storage.takeRecordList
+      .filter(r => r.guardId === gid)
+      .map(record => {
+        const medicine = storage.medicineList.find(item => item.id === record.medId);
+        return {
+          ...record,
+          usageText: formatUsage(record.dose, medicine)
+        };
+      });
     this.setData({ allRecord: list }, () => {
       this.renderCalendar();
       this.renderDayTimeline();
@@ -76,7 +93,8 @@ Page({
           planTime: medicine.takeTime,
           status: "pending",
           name: medicine.name,
-          dose: medicine.dose
+          dose: medicine.dose,
+          usageText: formatUsage(medicine.dose, medicine)
         });
       }
     });

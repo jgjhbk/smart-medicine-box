@@ -1,3 +1,4 @@
+<medicine-reminder id="medicineReminder"/>
 <view class="container" wx:if="{{patientInfo}}">
   <!-- 患者名称标题 -->
   <view class="patient-name">{{patientInfo.name}}</view>

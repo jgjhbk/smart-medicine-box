@@ -1,0 +1,43 @@
+<medicine-reminder id="medicineReminder"/>
+<view class="page">
+  <view class="hero">
+    <view class="hero-title">家庭共同守护</view>
+    <view class="hero-desc">邀请家人查看服药记录、健康指标，并分别接收预警。</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="empty">正在加载…</view>
+
+  <block wx:else>
+    <view wx:if="{{deviceId}}" class="card">
+      <view class="section-title">我的药箱</view>
+      <view class="device-id">{{deviceId}}</view>
+      <button class="invite-btn" disabled="{{!inviteToken}}" bindtap="copyInvitation">复制家庭邀请码</button>
+      <view class="hint">邀请码7天内有效，把邀请码发送给家人即可。</view>
+    </view>
+
+    <view wx:if="{{deviceId}}" class="section-title outside">已加入的家庭成员</view>
+    <view wx:if="{{deviceId && !members.length}}" class="empty card">暂未邀请家庭成员</view>
+    <view wx:for="{{members}}" wx:key="id" class="member card">
+      <view class="avatar">家</view>
+      <view class="member-copy">
+        <view class="member-name">{{item.name}}</view>
+        <view class="member-role">可查看数据和接收预警</view>
+      </view>
+      <button class="remove-btn" data-id="{{item.id}}" bindtap="removeMember">移除</button>
+    </view>
+
+    <view wx:if="{{!deviceId}}" class="empty card">当前账号没有主绑定药箱，暂时不能邀请成员。</view>
+
+    <view class="section-title outside">加入家人共享的药箱</view>
+    <view class="join-card card">
+      <input class="join-input" value="{{joinToken}}" bindinput="inputJoinToken" placeholder="粘贴家人发来的邀请码" />
+      <button class="join-btn" loading="{{joining}}" disabled="{{joining}}" bindtap="joinFamily">确认加入</button>
+    </view>
+
+    <view wx:if="{{sharedDevices.length}}" class="section-title outside">家人共享给我的药箱</view>
+    <view wx:for="{{sharedDevices}}" wx:key="deviceId" class="shared card" data-device="{{item.deviceId}}" bindtap="openSharedDevice">
+      <view class="member-name">{{item.guardName}}的智能药箱</view>
+      <view class="member-role">{{item.deviceId}} · 主账号：{{item.ownerName}} · 点击查看</view>
+    </view>
+  </block>
+</view>

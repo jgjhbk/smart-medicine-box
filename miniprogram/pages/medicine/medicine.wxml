@@ -1,4 +1,6 @@
+<medicine-reminder id="medicineReminder"/>
 <!-- pages/medicine/medicine.wxml -->
+<ai-fab/>
 <calendar-fab/>
 <fab-pill/>
 <view class="wrap">
@@ -18,14 +20,14 @@
 
   <!-- 正常展示药品列表 -->
   <view wx:if="{{hasGuardian && pageStatus === 'normal'}}" class="card-box">
-    <view class="med-card {{item.finished ? 'finished-card' : ''}}" wx:for="{{renderList}}" wx:key="id">
+  <view class="med-card {{item.finished ? 'finished-card' : ''}}" wx:for="{{renderList}}" wx:key="id">
       <view class="med-top">
         <text class="med-name">{{item.name}}</text>
         <view class="time-tag {{item.period}}">{{item.takeTime}}</view>
       </view>
       <view class="med-bottom">
         <text>剂量：{{item.dose}} | {{item.cycle}}</text>
-        <button wx:if="{{!item.finished}}" bindtap="takeMedicine" data-id="{{item.id}}" class="take-btn">立即打卡</button>
+      <button wx:if="{{!item.finished}}" bindtap="takeMedicine" data-id="{{item.id}}" class="take-btn">立即打卡</button>
         <text wx:else class="done-text">已完成服用</text>
       </view>
     </view>

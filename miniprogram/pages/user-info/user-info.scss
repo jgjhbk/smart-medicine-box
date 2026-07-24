@@ -43,13 +43,6 @@ page {
   color: #222;
 }
 
-.form-row.textarea-row {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 24rpx;
-  padding-bottom: 70rpx;
-}
-
 .form-row:last-child {
   border-bottom: none;
 }
@@ -135,25 +128,6 @@ page {
 .picker-arrow {
   font-size: 34rpx;
   color: #ccc;
-}
-
-/* ===== 身体状况文本域 ===== */
-.health-textarea {
-  width: 100%;
-  font-size: 32rpx;
-  padding: 32rpx;
-  background: #f2f3f5;
-  border-radius: 24rpx;
-  box-sizing: border-box;
-  min-height: 220rpx;
-  border: none;
-  line-height: 1.6;
-}
-
-.char-count {
-  font-size: 28rpx;
-  color: #999;
-  align-self: flex-end;
 }
 
 /* ===== 底部取消/保存按钮组 ===== */

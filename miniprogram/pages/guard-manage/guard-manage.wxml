@@ -1,3 +1,4 @@
+<medicine-reminder id="medicineReminder"/>
 <view class="page-wrap">
   <!-- 页面标题板块（统一规范格式：黑色加粗+黄色下划线） -->
   <view class="section-title">

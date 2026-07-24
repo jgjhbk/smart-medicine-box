@@ -24,6 +24,7 @@ page {
 }
 .stat-item {
   text-align: center;
+  flex: 1;
 }
 .stat-item .num {
   font-size: 48rpx;
@@ -36,6 +37,7 @@ page {
 }
 .stat-item.danger .num { color: #f53f3f; }
 .stat-item.warn .num { color: #ff9500; }
+.stat-item.stock .num { color: #8e5cd9; }
 .stat-item.all .num { color: #3677ff; }
 
 /* 全新健康指标样式：每个指标独立白色卡片，匹配截图分层布局 */
@@ -175,5 +177,5 @@ page {
   border: none;
 }
 .bottom-space {
-  height: 160rpx;
+  height: 420rpx;
 }

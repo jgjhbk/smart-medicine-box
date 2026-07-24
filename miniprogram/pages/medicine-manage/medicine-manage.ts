@@ -1,9 +1,13 @@
+import { removeMedAlert } from "../../utils/alert-data";
+
 type ManageMedicineItem = {
   id: number;
   guardId: number;
   name: string;
   takeTime: string;
   dose: string;
+  dosageForm?: "片" | "胶囊" | "糖浆" | "散";
+  administrationRoute?: "口服" | "含服" | "吸入" | "外用" | "滴眼" | "滴耳" | "静脉注射";
   cycle: string;
   weekDays: number[];
   period: "morning" | "noon" | "night";
@@ -19,7 +23,9 @@ Page({
     editId: null as number | null,
     formName: "",
     formTakeTime: "",
-    formDose: "",
+    formDoseIndex: 0,
+    formDosageFormIndex: 0,
+    formAdministrationRouteIndex: 0,
     formCycle: "",
     formPeriod: "morning",
     formWeekDays: [] as number[],
@@ -37,7 +43,10 @@ Page({
       { label: '周五', value: 5 },
       { label: '周六', value: 6 },
       { label: '周日', value: 7 }
-    ]
+    ],
+    dosageFormOptions: ["片", "胶囊", "糖浆", "散"],
+    administrationRouteOptions: ["口服", "含服", "吸入", "外用", "滴眼", "滴耳", "静脉注射"],
+    doseOptions: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
   },
 
   onLoad() {
@@ -118,7 +127,9 @@ Page({
       editId: null,
       formName: "",
       formTakeTime: "",
-      formDose: "",
+      formDoseIndex: 0,
+      formDosageFormIndex: 0,
+      formAdministrationRouteIndex: 0,
       formCycle: "",
       formPeriod: "morning",
       formWeekDays: [],
@@ -132,13 +143,16 @@ Page({
     const item = this.data.allMedicines.find((i: ManageMedicineItem) => i.id === id);
     if (!item) return;
     const weekArr = Array.isArray(item.weekDays) ? item.weekDays : [];
+    const numericDose = String(item.dose || "").match(/\d+/)?.[0] || "1";
     this.setData({ 
       activeId: 0,
       showEditPopup: true,
       editId: id,
       formName: item.name,
       formTakeTime: item.takeTime,
-      formDose: item.dose,
+      formDoseIndex: Math.max(0, this.data.doseOptions.indexOf(numericDose)),
+      formDosageFormIndex: Math.max(0, this.data.dosageFormOptions.indexOf(item.dosageForm || "片")),
+      formAdministrationRouteIndex: Math.max(0, this.data.administrationRouteOptions.indexOf(item.administrationRoute || "口服")),
       formCycle: item.cycle,
       formPeriod: item.period,
       formWeekDays: weekArr,
@@ -160,6 +174,7 @@ Page({
           const fullList = app.globalData.userStorage.medicineList || [];
           const newList = fullList.filter((i: ManageMedicineItem) => i.id !== id);
           app.globalData.userStorage.medicineList = newList;
+          removeMedAlert(id);
           app.saveUserData();
           this.loadMedicines();
         }
@@ -188,7 +203,9 @@ Page({
     const data = this.data;
     const name = data.formName.trim();
     const time = data.formTakeTime.trim();
-    const dose = data.formDose.trim();
+    const dose = data.doseOptions[data.formDoseIndex];
+    const dosageForm = data.dosageFormOptions[data.formDosageFormIndex] as ManageMedicineItem["dosageForm"];
+    const administrationRoute = data.administrationRouteOptions[data.formAdministrationRouteIndex] as ManageMedicineItem["administrationRoute"];
     const cycle = data.formCycle.trim();
     const weekArr = data.formWeekDays;
     const period = data.formPeriod;
@@ -213,6 +230,8 @@ Page({
         name,
         takeTime: time,
         dose,
+        dosageForm,
+        administrationRoute,
         cycle,
         weekDays: weekArr,
         period: period as "morning" | "noon" | "night",
@@ -228,6 +247,8 @@ Page({
             name,
             takeTime: time,
             dose,
+            dosageForm,
+            administrationRoute,
             cycle,
             weekDays: weekArr,
             period: period as "morning" | "noon" | "night",
@@ -252,11 +273,17 @@ Page({
   inputName(e: any) { 
     this.setData({ formName: e.detail.value }); 
   },
-  inputTime(e: any) { 
-    this.setData({ formTakeTime: e.detail.value }); 
+  inputTime(e: any) {
+    this.setData({ formTakeTime: e.detail.value });
   },
-  inputDose(e: any) { 
-    this.setData({ formDose: e.detail.value }); 
+  changeDose(e: any) {
+    this.setData({ formDoseIndex: Number(e.detail.value) });
+  },
+  changeDosageForm(e: any) {
+    this.setData({ formDosageFormIndex: Number(e.detail.value) });
+  },
+  changeAdministrationRoute(e: any) {
+    this.setData({ formAdministrationRouteIndex: Number(e.detail.value) });
   },
   inputCycle(e: any) { 
     this.setData({ formCycle: e.detail.value }); 

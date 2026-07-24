@@ -3,8 +3,8 @@
   position: fixed;
   /* 靠右，底部预留tabbar+全面屏安全区 */
   right: 40rpx;
-  /* tabbar高度160rpx + 安全底部偏移 */
-  bottom: calc(180rpx + env(safe-area-inset-bottom));
+  /* 与日历按钮保持130rpx间距 */
+  bottom: calc(130rpx + env(safe-area-inset-bottom));
   width: 110rpx;
   height: 110rpx;
   border-radius: 50%;
@@ -15,7 +15,7 @@
   justify-content: center;
   font-size: 48rpx;
   color: #fff;
-  z-index: 9999; /* 最高层级，不被任何内容遮挡 */
+  z-index: 9999;
 }
 
 /* 小屏适配 */

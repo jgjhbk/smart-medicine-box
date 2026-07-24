@@ -10,7 +10,13 @@
     "pages/guard-manage/guard-manage",
     "pages/patient-detail/patient-detail",
     "pages/patient-edit/patient-edit",
-    "pages/statistics/statistics"
+    "pages/statistics/statistics",
+    "pages/message-settings/message-settings",
+    "pages/device-bind/device-bind",
+    "pages/family-members/family-members",
+    "pages/family-invite/family-invite",
+    "pages/shared-family-data/shared-family-data",
+    "pages/ai-assistant/ai-assistant"
   ],
   "window": {
     "backgroundTextStyle": "light",
@@ -42,5 +48,7 @@
     ]
   },
   "lazyCodeLoading": "requiredComponents",
-  "usingComponents": {}
+  "usingComponents": {
+    "medicine-reminder": "/components/medicine-reminder/medicine-reminder"
+  }
 }

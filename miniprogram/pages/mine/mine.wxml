@@ -1,5 +1,4 @@
-<calendar-fab/>
-<fab-pill/>
+<medicine-reminder id="medicineReminder"/>
 <view class="wrap">
   <!-- 未登录：微信身份登录 -->
   <view wx:if="{{!isLogin}}" class="login-box">
@@ -11,14 +10,14 @@
 
   <!-- 已登录用户头部 -->
   <view wx:else class="user-card">
-    <view wx:if="{{userAvatar}}" class="avatar-img">
+    <view wx:if="{{userAvatar}}" class="avatar-img" bindtap="goUserInfo">
       <image src="{{userAvatar}}" mode="aspectFill"></image>
     </view>
-    <button wx:else open-type="chooseAvatar" bindchooseavatar="onChooseAvatar" class="avatar-text">
+    <view wx:else bindtap="goUserInfo" class="avatar-text">
       我
-    </button>
-    <view class="name-text">{{userName}}</view>
-    <text class="tip-text">点击头像修改个人信息</text>
+    </view>
+    <view class="name-text" bindtap="goUserInfo">{{userName}}</view>
+    <text class="tip-text" bindtap="goUserInfo">点击头像修改个人信息</text>
   </view>
 
   <!-- 功能菜单 -->
@@ -26,8 +25,10 @@
     <view class="menu-item" bindtap="goUserInfo">个人信息</view>
     <view class="menu-item" bindtap="goGuardManage">监护对象管理</view>
     <view class="menu-item" bindtap="goMedicineManage">药品管理</view>
-    <view class="menu-item">用药记录查询</view>
-    <view class="menu-item">消息提醒设置</view>
+    <view class="menu-item" bindtap="goDeviceBind">智能药箱</view>
+    <view class="menu-item" bindtap="goMedicineRecords">用药记录查询</view>
+    <view class="menu-item" bindtap="goMessageSettings">消息提醒设置</view>
+    <view class="menu-item" bindtap="goFamilyMembers">家庭成员管理</view>
     <view class="menu-item">关于本小程序</view>
     <view class="menu-item logout-item" bindtap="logout">退出登录</view>
   </view>

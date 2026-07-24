@@ -2,8 +2,8 @@
 .calendar-fab {
   position: fixed;
   right: 40rpx;
-  /* 180 - 130 = 50rpx，在蓝色按钮下方，间隔130rpx */
-  bottom: calc(50rpx + env(safe-area-inset-bottom));
+  /* 与药丸按钮同步下移，保持130rpx间距 */
+  bottom: env(safe-area-inset-bottom);
   width: 110rpx;
   height: 110rpx;
   border-radius: 50%;

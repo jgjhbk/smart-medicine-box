@@ -2,6 +2,8 @@ export type AlertItem = {
   id: number;
   text: string;
   level: "danger" | "warn";
+  category: "expiry" | "stock" | "miss" | "device";
+  medicineId?: number;
   read: boolean;
   createDay: number; // 生成当天0点时间戳，区分今天/昨天
 };
@@ -105,8 +107,13 @@ function cleanOldMissAlert(list: AlertItem[], medicineList: any[]) {
   return list.filter(item => {
     // 只保留今日生成预警
     if (item.createDay !== todayZero) return false;
-    // 提取预警内药品名称，匹配medicineList，已打卡则过滤掉这条预警
-    const matchMed = medicineList.find(med => item.text.includes(med.name) && med.finished === true);
+    // 清理旧版本按药名生成的缓存，随后按药品ID重新生成，避免同名药互相影响。
+    if (item.medicineId === undefined) return false;
+    const existingMedicine = medicineList.find(med => med.id === item.medicineId);
+    if (!existingMedicine) return false;
+    const matchMed = medicineList.find(
+      med => med.id === item.medicineId && med.finished === true
+    );
     // 如果找到已打卡药品，这条预警直接移除
     return !matchMed;
   });
@@ -115,7 +122,7 @@ function cleanOldMissAlert(list: AlertItem[], medicineList: any[]) {
 // 更新预警等级（现在只有今日预警，只会是warn橙色）
 function updateMissAlertLevel(missList: AlertItem[]): AlertItem[] {
   return missList.map(item => {
-    return { ...item, level: "warn" };
+    return { ...item, level: "warn", category: item.category || "miss" };
   });
 }
 
@@ -142,15 +149,17 @@ function createMissAlert(): AlertItem[] {
     ) return;
 
     const exist = missAlertList.find(
-      item => item.text.includes(med.name)
+      item => item.medicineId === med.id
         && item.createDay === todayZero
     );
     if (exist) return;
 
     const newMiss: AlertItem = {
-      id: Date.now(),
+      id: todayZero + med.id,
       text: `今日${med.takeTime}【${med.name}】已过服药时间，尚未打卡，存在漏服风险`,
       level: "warn",
+      category: "miss",
+      medicineId: med.id,
       read: false,
       createDay: todayZero
     };
@@ -178,11 +187,11 @@ function createMedicineAlerts(): AlertItem[] {
         const expiry = new Date(parts[0], parts[1] - 1, parts[2]);
         const days = Math.ceil((expiry.getTime() - todayZero.getTime()) / 86400000);
         if (days < 0) {
-          result.push({ id: -(medicine.id * 100 + 1), text: `【${medicine.name}】已过期，请停止使用并及时处理`, level: "danger", read: false, createDay });
+          result.push({ id: -(medicine.id * 100 + 1), text: `【${medicine.name}】已过期，请停止使用并及时处理`, level: "danger", category: "expiry", read: false, createDay });
         } else if (days <= 7) {
-          result.push({ id: -(medicine.id * 100 + 2), text: `【${medicine.name}】将在${days}天内到期，请尽快检查或备药`, level: "danger", read: false, createDay });
+          result.push({ id: -(medicine.id * 100 + 2), text: `【${medicine.name}】将在${days}天内到期，请尽快检查或备药`, level: "danger", category: "expiry", read: false, createDay });
         } else if (days <= 30) {
-          result.push({ id: -(medicine.id * 100 + 3), text: `【${medicine.name}】距离有效期还有${days}天`, level: "warn", read: false, createDay });
+          result.push({ id: -(medicine.id * 100 + 3), text: `【${medicine.name}】距离有效期还有${days}天`, level: "warn", category: "expiry", read: false, createDay });
         }
       }
 
@@ -190,9 +199,9 @@ function createMedicineAlerts(): AlertItem[] {
         const doseMatch = medicine.dose.match(/\d+(?:\.\d+)?/);
         const doseCount = doseMatch ? Number(doseMatch[0]) : 1;
         if (medicine.stock <= 0) {
-          result.push({ id: -(medicine.id * 100 + 4), text: `【${medicine.name}】库存已用完，请及时补充`, level: "danger", read: false, createDay });
+          result.push({ id: -(medicine.id * 100 + 4), text: `【${medicine.name}】库存已用完，请及时补充`, level: "danger", category: "stock", read: false, createDay });
         } else if (medicine.stock <= doseCount * 3) {
-          result.push({ id: -(medicine.id * 100 + 5), text: `【${medicine.name}】当前库存仅剩${medicine.stock}，预计不足3次用量`, level: "warn", read: false, createDay });
+          result.push({ id: -(medicine.id * 100 + 5), text: `【${medicine.name}】当前库存仅剩${medicine.stock}，预计不足3次用量`, level: "warn", category: "stock", read: false, createDay });
         }
       }
     });
@@ -206,13 +215,13 @@ export function getAlertList(): AlertItem[] {
 }
 
 // 【新增工具函数】服药打卡后手动删除对应药品预警（推荐打卡按钮调用）
-export function removeMedAlert(medName: string) {
+export function removeMedAlert(medicineId: number) {
   const cacheKey = getUserCacheKey("miss_alert_cache");
   let missAlertList: AlertItem[] = wx.getStorageSync(cacheKey) || [];
   const todayZero = getTodayZero();
-  // 删除今日该药品的预警
+  // 只删除当前药品ID对应的预警，同名的其他服药计划不受影响。
   missAlertList = missAlertList.filter(item => {
-    return !(item.text.includes(medName) && item.createDay === todayZero);
+    return !(item.medicineId === medicineId && item.createDay === todayZero);
   });
   wx.setStorageSync(cacheKey, missAlertList);
 }

@@ -1,0 +1,24 @@
+.ai-fab {
+  position: fixed;
+  right: 40rpx;
+  bottom: calc(260rpx + env(safe-area-inset-bottom));
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 110rpx;
+  height: 110rpx;
+  border-radius: 50%;
+  background: #f1f3f5;
+  box-shadow: 0 6rpx 20rpx rgba(0, 0, 0, 0.16);
+  font-size: 50rpx;
+}
+
+@media screen and (max-width: 375px) {
+  .ai-fab {
+    right: 30rpx;
+    width: 96rpx;
+    height: 96rpx;
+    font-size: 44rpx;
+  }
+}

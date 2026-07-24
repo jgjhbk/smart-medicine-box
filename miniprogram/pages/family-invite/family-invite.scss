@@ -1,0 +1,11 @@
+page { background: #f5f7f6; }
+.page { padding: 60rpx 28rpx; }
+.card { padding: 54rpx 38rpx; text-align: center; background: #fff; border-radius: 28rpx; box-shadow: 0 18rpx 50rpx rgba(28,60,42,.08); }
+.icon { width: 104rpx; height: 104rpx; margin: 0 auto; color: #fff; font-size: 48rpx; line-height: 104rpx; background: linear-gradient(135deg,#22c879,#079a53); border-radius: 50%; }
+.title { margin-top: 30rpx; color: #203128; font-size: 38rpx; font-weight: 700; }
+.desc { margin-top: 18rpx; color: #68736d; font-size: 27rpx; line-height: 1.7; }
+.detail { margin-top: 34rpx; padding: 24rpx; color: #4f5c55; font-size: 26rpx; background: #f6f9f7; border-radius: 16rpx; }
+.device { margin-top: 8rpx; color: #087a43; font-weight: 600; }
+.accept-btn { margin-top: 36rpx; color: #fff; background: #07b45b; border-radius: 16rpx; }
+.accept-btn::after { border: 0; }
+.tip,.loading { margin-top: 20rpx; color: #929b96; font-size: 23rpx; line-height: 1.6; }

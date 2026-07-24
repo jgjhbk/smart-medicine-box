@@ -1,0 +1,15 @@
+[Unit]
+Description=Medicine WeChat Notification Scheduler
+After=network.target mysql.service medicine-api-v2.service
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/medicine-api-v2
+EnvironmentFile=/home/ubuntu/medicine-api-v2/.env
+ExecStart=/usr/bin/python3 /home/ubuntu/medicine-api-v2/notification_scheduler.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

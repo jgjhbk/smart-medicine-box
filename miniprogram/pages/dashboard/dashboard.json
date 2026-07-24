@@ -1,5 +1,6 @@
 {
   "usingComponents": {
+    "ai-fab": "../../components/ai-fab/ai-fab",
     "fab-pill": "../../components/fab-pill/fab-pill",
     "calendar-fab": "../../components/calendar-fab/calendar-fab"
   }

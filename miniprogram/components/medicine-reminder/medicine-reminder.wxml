@@ -1,0 +1,12 @@
+<view wx:if="{{visible}}" class="reminder-mask">
+  <view class="reminder-panel">
+    <text class="reminder-label">服药提醒</text>
+    <text class="medicine-name">{{medicineName}}</text>
+    <text wx:if="{{countText}}" class="medicine-count">{{countText}}</text>
+    <text class="medicine-detail">{{detailText}}</text>
+    <text class="reminder-time">{{timeText}}</text>
+
+    <button class="reminder-button secondary" bindtap="dismiss">忽略提醒</button>
+    <button class="reminder-button primary" bindtap="goCheck">去打卡</button>
+  </view>
+</view>

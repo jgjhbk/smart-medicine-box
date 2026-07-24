@@ -1,0 +1,81 @@
+.reminder-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 20000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 244, 168, 0.82)),
+    rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(18rpx);
+  -webkit-backdrop-filter: blur(18rpx);
+}
+
+.reminder-panel {
+  width: 590rpx;
+  padding: 70rpx 46rpx 54rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.reminder-label {
+  margin-bottom: 34rpx;
+  color: #8b7a43;
+  font-size: 28rpx;
+  letter-spacing: 8rpx;
+}
+
+.medicine-name {
+  color: #202020;
+  font-size: 58rpx;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.medicine-count {
+  margin-top: 12rpx;
+  color: #8a8a8a;
+  font-size: 25rpx;
+}
+
+.medicine-detail {
+  margin-top: 18rpx;
+  color: #24bf68;
+  font-size: 30rpx;
+  text-align: center;
+}
+
+.reminder-time {
+  margin: 14rpx 0 44rpx;
+  color: #ef6666;
+  font-size: 25rpx;
+  text-align: center;
+}
+
+.reminder-button {
+  width: 350rpx;
+  height: 82rpx;
+  margin: 0 0 20rpx;
+  border-radius: 8rpx;
+  background: rgba(255, 255, 255, 0.25);
+  font-size: 29rpx;
+  line-height: 78rpx;
+}
+
+.reminder-button::after {
+  border: none;
+}
+
+.reminder-button.secondary {
+  color: #5574b8;
+  border: 2rpx solid #86a4df;
+}
+
+.reminder-button.primary {
+  color: #24a75b;
+  border: 2rpx solid #62c989;
+}

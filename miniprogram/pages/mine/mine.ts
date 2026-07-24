@@ -65,7 +65,7 @@ Page({
       console.error("微信登录失败", error);
       wx.showModal({
         title: "登录失败",
-        content: "请确认 login 和 userData 云函数已上传部署，并已创建 user_data 数据库集合。",
+        content: error instanceof Error ? error.message : "请确认服务器 API 已启动并完成微信 AppSecret 配置。",
         showCancel: false
       });
     } finally {
@@ -133,6 +133,36 @@ Page({
     wx.navigateTo({ url: "/pages/medicine-manage/medicine-manage" });
   },
 
+  goDeviceBind() {
+    const app = getApp<IAppOption>();
+    if (!app.checkGuardianExist()) return;
+    if (!app.hasGuardian()) {
+      wx.showToast({ title: "请先添加监护对象", icon: "none" });
+      return;
+    }
+    wx.navigateTo({ url: "/pages/device-bind/device-bind" });
+  },
+
+  goFamilyMembers() {
+    if (!this.data.isLogin) return wx.showToast({ title: "请先登录", icon: "none" });
+    wx.navigateTo({ url: "/pages/family-members/family-members" });
+  },
+
+  goMedicineRecords() {
+    const app = getApp<IAppOption>();
+    if (!app.checkGuardianExist()) return;
+    if (!app.hasGuardian() || !app.getCurrentGuardId()) {
+      wx.showToast({ title: "请先添加并选择监护对象", icon: "none" });
+      return;
+    }
+    wx.navigateTo({ url: "/pages/statistics/statistics" });
+  },
+
+  goMessageSettings() {
+    if (!this.data.isLogin) return wx.showToast({ title: "请先登录", icon: "none" });
+    wx.navigateTo({ url: "/pages/message-settings/message-settings" });
+  },
+
   logout() {
     if (!this.data.isLogin) return wx.showToast({ title: "您尚未登录", icon: "none" });
     wx.showModal({
@@ -149,6 +179,7 @@ Page({
     wx.removeStorageSync("tempAvatar");
     wx.removeStorageSync("isLoginedFlag");
     wx.removeStorageSync("wechatLoginFlag");
+    wx.removeStorageSync("serverApiToken");
     app.globalData.isLoginedFlag = false;
     app.globalData.isLogin = false;
     app.globalData.userInfo = { avatarUrl: "", nickName: "", openid: "", authMode: "", gender: "保密", birthday: "", healthDesc: "" };

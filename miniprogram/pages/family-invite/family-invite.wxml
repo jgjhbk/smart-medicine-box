@@ -1,0 +1,15 @@
+<medicine-reminder id="medicineReminder"/>
+<view class="page">
+  <view wx:if="{{loading}}" class="card loading">正在读取家庭邀请…</view>
+  <view wx:elif="{{valid}}" class="card">
+    <view class="icon">♥</view>
+    <view class="title">邀请你共同守护家人</view>
+    <view class="desc">{{ownerName}}邀请你关注{{guardName}}的用药和健康情况</view>
+    <view class="detail">
+      <view>智能药箱</view>
+      <view class="device">{{deviceId}}</view>
+    </view>
+    <button class="accept-btn" loading="{{accepting}}" disabled="{{accepting}}" bindtap="acceptInvite">接受邀请</button>
+    <view class="tip">加入后可查看数据和接收预警，不能修改药槽或解绑药箱。</view>
+  </view>
+</view>

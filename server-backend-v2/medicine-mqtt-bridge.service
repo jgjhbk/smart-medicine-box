@@ -1,0 +1,16 @@
+[Unit]
+Description=Medicine Mini Program MQTT Bridge
+After=network-online.target mysql.service docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/medicine-api-v2
+EnvironmentFile=/home/ubuntu/medicine-api-v2/.env
+ExecStart=/usr/bin/python3 /home/ubuntu/medicine-api-v2/mqtt_bridge.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

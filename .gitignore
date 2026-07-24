@@ -12,3 +12,19 @@ $RECYCLE.BIN/
 
 # Node.js
 node_modules/
+# WeChat Mini Program build output
+miniprogram_npm/
+
+# Codex local workspace
+.agents/
+.codex/
+
+# WeChat DevTools local settings
+project.private.config.json
+
+# Server secrets and private keys
+.env
+.env.*
+server-backend-v2/.env
+*.pem
+*.key

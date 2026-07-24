@@ -9,6 +9,8 @@ type MedicineItem = {
   cycle: string;
   period: "morning" | "noon" | "night";
   finished: boolean;
+  dosageForm?: string;
+  administrationRoute?: string;
 };
 
 type GuardianItem = {
@@ -175,6 +177,18 @@ Page({
 
     wx.navigateTo({
       url: "/pages/medicine-manage/medicine-manage"
+    });
+  },
+
+  goAiAssistant() {
+    const app = getApp();
+    if (!app.globalData.isLogin) {
+      wx.showToast({ title: "请先登录", icon: "none" });
+      return;
+    }
+    if (!app.checkGuardianExist()) return;
+    wx.navigateTo({
+      url: "/pages/ai-assistant/ai-assistant"
     });
   }
 })

@@ -1,0 +1,29 @@
+<medicine-reminder id="medicineReminder"/>
+<view class="page">
+  <view class="intro-card">
+    <view class="intro-icon">AI</view>
+    <view class="intro-copy">
+      <text class="intro-title">AI 用药助手</text>
+      <text class="intro-desc">结合当前用药数据，回答计划与记录问题</text>
+    </view>
+  </view>
+  <scroll-view class="message-list" scroll-y scroll-with-animation scroll-into-view="{{scrollIntoView}}">
+    <view wx:for="{{messages}}" wx:key="id" id="message-{{item.id}}" class="message-row {{item.role}}">
+      <view class="bubble">{{item.content}}</view>
+    </view>
+    <view wx:if="{{sending}}" class="message-row assistant"><view class="bubble loading-text">正在整理用药信息...</view></view>
+    <view class="scroll-space"></view>
+  </scroll-view>
+  <view class="quick-wrap">
+    <scroll-view scroll-x class="quick-scroll" show-scrollbar="{{false}}">
+      <view class="quick-row">
+        <view wx:for="{{quickQuestions}}" wx:key="*this" class="quick-item" data-question="{{item}}" bindtap="chooseQuickQuestion">{{item}}</view>
+      </view>
+    </scroll-view>
+  </view>
+  <view class="composer">
+    <input class="chat-input" value="{{inputValue}}" maxlength="300" confirm-type="send" placeholder="请输入用药相关问题" bindinput="onInput" bindconfirm="sendMessage"/>
+    <button class="send-btn" disabled="{{sending || !inputValue}}" bindtap="sendMessage">发送</button>
+  </view>
+  <text class="safety-tip">AI 回答仅供信息参考，不能替代医生诊断或处方。</text>
+</view>
