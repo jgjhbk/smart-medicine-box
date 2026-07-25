@@ -1,3 +1,5 @@
+import { getGuardHealthList, HealthItem } from "../../utils/health-data";
+
 // 监护对象基础类型（和guard-manage保持字段统一）
 interface GuardPatient {
   id: number
@@ -19,17 +21,6 @@ interface GuardPatient {
   bodyStatus?: string
 }
 
-// 健康体征记录（health-edit共用结构）
-type HealthRecord = {
-  guardId: number;
-  key: "height"|"weight"|"bp"|"spo2"|"bloodSugar"|"heartRate";
-  label: string;
-  value: string;
-  unit: string;
-  updateDate: string;
-  icon: string;
-};
-
 // 药品结构（前面页面统一复用）
 type MedicineItem = {
   id: number;
@@ -37,17 +28,26 @@ type MedicineItem = {
   name: string;
   takeTime: string;
   dose: string;
+  dosageForm?: "片" | "胶囊" | "糖浆" | "散";
+  administrationRoute?: "口服" | "含服" | "吸入" | "外用" | "滴眼" | "滴耳" | "静脉注射";
   cycle: string;
   period: "morning" | "noon" | "night";
   finished: boolean;
+};
+
+type MedicinePlanView = MedicineItem & {
+  doseText: string;
+  detailText: string;
 };
 
 Page({
   data: {
     targetGuardId: 0,
     patientInfo: null as GuardPatient | null,
-    healthGrid: [] as HealthRecord[],
-    medicinePlan: [] as MedicineItem[]
+    healthGrid: [] as HealthItem[],
+    heartHistory: [] as HealthItem[],
+    heartHistoryExpanded: false,
+    medicinePlan: [] as MedicinePlanView[]
   },
 
   onLoad(options: {id:string}) {
@@ -68,19 +68,45 @@ Page({
     const patientCache = storage.guardPatientList as GuardPatient[] || [];
     const detail = patientCache.find(item => item.id === gid) ?? null;
 
-    // 2.筛选该患者全部体征数据
-    const allHealth = storage.healthList as HealthRecord[] || [];
-    const patientHealth = allHealth.filter(item => item.guardId === gid);
+    // 2.每项健康指标只展示最近一次记录，历史数据仍用于看板趋势图
+    const allHealth = storage.healthList as HealthItem[] || [];
+    const patientHealth = getGuardHealthList(allHealth, gid);
+    const heartHistory = allHealth
+      .filter(item => item.guardId === gid && item.key === "heart")
+      .sort((a, b) => b.updateDate.localeCompare(a.updateDate))
+      .slice(1);
 
     // 3.筛选该患者用药数据
     const allMed = storage.medicineList as MedicineItem[] || [];
-    const patientMed = allMed.filter(item => item.guardId === gid);
+    const patientMed = allMed
+      .filter(item => item.guardId === gid)
+      .map(item => {
+        const rawDose = String(item.dose || "");
+        const doseNumber = rawDose.match(/\d+(?:\.\d+)?/)?.[0] || rawDose;
+        const doseText = item.dosageForm ? `${doseNumber}${item.dosageForm}` : rawDose;
+        const detailText = [
+          item.takeTime,
+          item.administrationRoute || "口服",
+          item.cycle || "按计划服用"
+        ].filter(Boolean).join(" · ");
+        return { ...item, doseText, detailText };
+      });
 
     this.setData({
       patientInfo: detail,
       healthGrid: patientHealth,
+      heartHistory,
       medicinePlan: patientMed
     })
+  },
+
+  toggleHeartHistory(e: WechatMiniprogram.TouchEvent) {
+    if (e.currentTarget.dataset.key !== "heart") return;
+    if (!this.data.heartHistory.length) {
+      wx.showToast({ title: "暂无更早心率记录", icon: "none" });
+      return;
+    }
+    this.setData({ heartHistoryExpanded: !this.data.heartHistoryExpanded });
   },
 
   goBack() {

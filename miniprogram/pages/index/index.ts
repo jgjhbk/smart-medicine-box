@@ -61,23 +61,14 @@ Page({
     app.refreshLoginState();
     const loginState = app.globalData.isLogin;
 
-    const isValid = app.checkGuardianExist();
-    if (!isValid) {
-      if (!loginState) {
-        this.setData({
-          pageStatus: 'noLogin',
-          medicines: [],
-          hasGuardian: false,
-          guardianList: []
-        });
-      } else {
-        this.setData({
-          pageStatus: 'noGuardian',
-          medicines: [],
-          hasGuardian: false,
-          guardianList: []
-        });
-      }
+    // 页面自动加载时只做静默判断，避免切换页面或恢复登录状态时误弹登录框。
+    if (!loginState) {
+      this.setData({
+        pageStatus: 'noLogin',
+        medicines: [],
+        hasGuardian: false,
+        guardianList: []
+      });
       return;
     }
 

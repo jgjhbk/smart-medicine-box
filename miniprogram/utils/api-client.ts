@@ -201,7 +201,7 @@ export function getSharedDeviceData(deviceId: string) {
     guardian: GuardPatientData;
     medicines: MedicineData[];
     records: TakeRecordData[];
-    health: Array<{ label?: string; value?: string; unit?: string; updateDate?: string }>;
+    health: Array<{ key?: string; label?: string; value?: string; unit?: string; updateDate?: string }>;
   }>({
     url: `/api/v2/family/shared-data?deviceId=${encodeURIComponent(deviceId)}`,
     method: "GET"

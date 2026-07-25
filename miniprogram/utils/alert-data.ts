@@ -14,9 +14,13 @@ function getUserCacheKey(suffix: string, appInstance?: IAppOption) {
   return `${suffix}_${openid}`;
 }
 
+function getTodayReadCacheKey() {
+  return getUserCacheKey(`read_alert_ids_${getTodayZero()}`);
+}
+
 function applyReadState(list: AlertItem[]): AlertItem[] {
-  const readIds: number[] = wx.getStorageSync(getUserCacheKey("read_alert_ids")) || [];
-  return list.map(item => ({ ...item, read: item.read || readIds.includes(item.id) }));
+  const readIds: number[] = wx.getStorageSync(getTodayReadCacheKey()) || [];
+  return list.map(item => ({ ...item, read: readIds.includes(item.id) }));
 }
 
 // 获取当日0点时间戳
@@ -227,7 +231,7 @@ export function removeMedAlert(medicineId: number) {
 }
 
 export function markAlertRead(alertId: number) {
-  const readKey = getUserCacheKey("read_alert_ids");
+  const readKey = getTodayReadCacheKey();
   const readIds: number[] = wx.getStorageSync(readKey) || [];
   if (!readIds.includes(alertId)) {
     readIds.push(alertId);

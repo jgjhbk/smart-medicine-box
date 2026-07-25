@@ -9,12 +9,29 @@
 
     <view class="title">健康指标</view>
     <view class="grid">
-      <view wx:for="{{health}}" wx:key="label" class="metric">
+      <view
+        wx:for="{{health}}"
+        wx:key="label"
+        class="metric {{item.key === 'heart' || item.label === '心率' ? 'heart-metric' : ''}}"
+        data-key="{{item.key}}"
+        data-label="{{item.label}}"
+        bindtap="toggleHeartHistory"
+      >
         <view class="metric-label">{{item.label || '健康数据'}}</view>
         <view class="metric-value">{{item.value || '--'}} <text>{{item.unit}}</text></view>
         <view class="metric-date">{{item.updateDate}}</view>
+        <view wx:if="{{(item.key === 'heart' || item.label === '心率') && heartHistory.length}}" class="history-toggle">
+          {{heartHistoryExpanded ? '收起历史' : '展开历史'}}
+        </view>
       </view>
       <view wx:if="{{!health.length}}" class="empty card">暂无健康数据</view>
+    </view>
+    <view wx:if="{{heartHistoryExpanded}}" class="heart-history card">
+      <view class="history-title">历史心率</view>
+      <view wx:for="{{heartHistory}}" wx:key="updateDate" class="history-row">
+        <view class="history-date">{{item.updateDate}}</view>
+        <view class="history-value">{{item.value}} {{item.unit}}</view>
+      </view>
     </view>
 
     <view class="title">用药计划</view>
@@ -28,7 +45,7 @@
     <view wx:if="{{!medicines.length}}" class="empty card">暂无用药计划</view>
 
     <view class="title">近期服药记录</view>
-    <view wx:for="{{records}}" wx:key="recordId" class="row card">
+    <view wx:for="{{records}}" wx:key="recordId" class="row card record-row {{item.status}}">
       <view>
         <view class="name">{{item.name}}</view>
         <view class="sub">{{item.date}} {{item.finishTime || item.planTime}}</view>

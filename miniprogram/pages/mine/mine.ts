@@ -220,8 +220,6 @@ Page({
     this.setData({ alertList: list }, () => {
       this.sortAlert();
       wx.showToast({ title: "已标记为已读" });
-      // 动态漏服预警跳转打卡页面
-      wx.switchTab({ url: "/pages/medicine/medicine" });
     });
   },
 

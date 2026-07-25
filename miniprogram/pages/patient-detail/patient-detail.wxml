@@ -7,12 +7,27 @@
   <view class="section-title">最近一次测量数据</view>
   <view class="health-grid">
     <block wx:for="{{healthGrid}}" wx:key="key">
-      <view class="grid-cell">
+      <view
+        class="grid-cell {{item.key === 'heart' ? 'heart-cell' : ''}}"
+        data-key="{{item.key}}"
+        bindtap="toggleHeartHistory"
+      >
         <view class="cell-icon">{{item.icon}}</view>
         <view class="cell-name">{{item.label}}</view>
         <view class="cell-val">{{item.value}}{{item.unit}}</view>
+        <view wx:if="{{item.key === 'heart' && heartHistory.length}}" class="history-toggle">
+          {{heartHistoryExpanded ? '收起历史' : '展开历史'}}
+        </view>
       </view>
     </block>
+  </view>
+
+  <view wx:if="{{heartHistoryExpanded}}" class="heart-history-panel">
+    <view class="history-title">历史心率</view>
+    <view wx:for="{{heartHistory}}" wx:key="updateDate" class="history-row">
+      <view class="history-date">{{item.updateDate}}</view>
+      <view class="history-value">{{item.value}} {{item.unit}}</view>
+    </view>
   </view>
 
   <!-- 用药计划区块 -->
@@ -21,8 +36,11 @@
   <view class="med-list">
     <block wx:for="{{medicinePlan}}" wx:key="id">
       <view class="med-row">
-        <view class="med-name">{{item.name}}</view>
-        <view class="med-dose">{{item.dose}}</view>
+        <view class="med-main">
+          <view class="med-name">{{item.name}}</view>
+          <view class="med-dose">{{item.doseText}}</view>
+        </view>
+        <view class="med-detail">{{item.detailText}}</view>
       </view>
     </block>
     <view wx:if="{{medicinePlan.length === 0}}" class="empty-tip">暂未添加该患者的用药</view>

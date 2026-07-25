@@ -46,7 +46,6 @@ Page({
 
   onLoad() {
     const app = getApp<IAppOption>();
-    if (!app.checkGuardianExist()) return;
     const saved = app.globalData.userStorage.notificationSettings || this.data.settings;
     this.setData({ settings: { ...this.data.settings, ...saved } });
     this.loadPageData();

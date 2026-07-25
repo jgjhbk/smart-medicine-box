@@ -2,8 +2,21 @@ page {
   background-color: #f7f8fa;
   padding: 32rpx;
   margin: 0;
+  width: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
   /* 删除原有全局居中，改成顶部流式排版 */
   display: block;
+}
+.container {
+  width: 100%;
+  height: auto;
+  min-height: 100%;
+  box-sizing: border-box;
+  display: block;
+  padding: 0;
+  align-items: stretch;
+  justify-content: flex-start;
 }
 .patient-name {
   font-size: 46rpx;
@@ -36,11 +49,15 @@ page {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 24rpx;
+  width: 100%;
+  box-sizing: border-box;
 }
 .grid-cell{
   background:#ffffff;
   border-radius:16rpx;
   padding:36rpx 12rpx;
+  min-width: 0;
+  box-sizing: border-box;
   text-align:center;
   box-shadow: 0 2rpx 10rpx rgba(0,0,0,0.05);
 }
@@ -57,6 +74,44 @@ page {
   font-size:30rpx;
   color:#555;
 }
+.heart-cell{
+  cursor: pointer;
+}
+.history-toggle{
+  margin-top: 14rpx;
+  color: #409eff;
+  font-size: 22rpx;
+}
+.heart-history-panel{
+  margin-top: 20rpx;
+  padding: 8rpx 24rpx;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 16rpx;
+  box-shadow: 0 2rpx 10rpx rgba(0,0,0,0.05);
+}
+.history-title{
+  padding: 22rpx 0 14rpx;
+  color: #333;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+.history-row{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 0;
+  border-top: 1rpx solid #f0f0f0;
+}
+.history-date{
+  color: #888;
+  font-size: 26rpx;
+}
+.history-value{
+  color: #409eff;
+  font-size: 27rpx;
+  font-weight: 600;
+}
 .med-head{
   font-size:32rpx;
   font-weight:bold;
@@ -64,16 +119,51 @@ page {
   padding-left: 12rpx;
   border-left: 6rpx solid #409eff;
 }
+.med-list{
+  width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 16rpx;
+  box-shadow: 0 2rpx 10rpx rgba(0,0,0,0.05);
+}
 .med-row{
   background:#fff;
-  display:flex;
-  justify-content:space-between;
+  display:block;
   padding:28rpx 24rpx;
+  width: 100%;
+  box-sizing: border-box;
   border-bottom:1rpx solid #eee;
+}
+.med-main{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.med-row:last-child{
+  border-bottom: none;
 }
 .med-name,.med-dose{
   font-size:30rpx;
   color:#333;
+}
+.med-name{
+  flex: 1;
+  min-width: 0;
+}
+.med-dose{
+  flex-shrink: 0;
+  margin-left: 24rpx;
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  color: #409eff;
+  background: #eef6ff;
+}
+.med-detail{
+  margin-top: 12rpx;
+  font-size: 26rpx;
+  line-height: 1.5;
+  color: #888;
 }
 .empty-tip{
   text-align:center;
@@ -85,10 +175,16 @@ page {
 .btn-row{
   display:flex;
   gap:24rpx;
+  width: 100%;
   margin-top: 64rpx;
 }
 .operate-btn{
   flex: 1;
+  margin: 0;
+  padding: 0;
+  height: 80rpx;
+  line-height: 80rpx;
+  box-sizing: border-box;
   border-radius: 28rpx;
   font-size: 32rpx;
   border:none;

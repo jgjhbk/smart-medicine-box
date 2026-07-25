@@ -86,25 +86,15 @@ Page({
     if (app.globalData.isLogin) syncDailyMedicineRecords();
     const loginState = app.globalData.isLogin;
 
-    const isValid = app.checkGuardianExist();
-    if (!isValid) {
-      if (!loginState) {
-        this.setData({
-          pageStatus: 'noLogin',
-          medicineList: [],
-          renderList: [],
-          recordList: [],
-          hasGuardian: false
-        });
-      } else {
-        this.setData({
-          pageStatus: 'noGuardian',
-          medicineList: [],
-          renderList: [],
-          recordList: [],
-          hasGuardian: false
-        });
-      }
+    // 页面自动加载时只做静默判断，登录提示仅由用户主动操作触发。
+    if (!loginState) {
+      this.setData({
+        pageStatus: 'noLogin',
+        medicineList: [],
+        renderList: [],
+        recordList: [],
+        hasGuardian: false
+      });
       return;
     }
 
